@@ -13,8 +13,8 @@ let package = Package(
             name: "Carnet",
             targets: ["AppModule"],
             bundleIdentifier: "fr.famille.carnet",
-            displayVersion: "0.3",
-            bundleVersion: "4",
+            displayVersion: "0.3.1",
+            bundleVersion: "5",
             supportedDeviceFamilies: [
                 .pad
             ],

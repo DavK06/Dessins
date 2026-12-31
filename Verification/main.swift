@@ -126,6 +126,14 @@ for lecon in Lecon.toutes {
 }
 verifier("un dessin guidé par niveau", Niveau.allCases.allSatisfy { n in Lecon.toutes.contains { $0.niveau == n } })
 
+func ecrire(_ touches: [String]) -> String { touches.reduce("") { Saisie.ajouter($1, a: $0) } }
+verifier("clavier : majuscule initiale", ecrire(["L", "É", "A"]) == "Léa")
+verifier("clavier : prénom composé", ecrire(["J", "E", "A", "N", "-", "L", "O", "U"]) == "Jean-Lou")
+verifier("clavier : pas d'espace au début", ecrire([" ", "T", "O", "M"]) == "Tom")
+verifier("clavier : longueur limitée", ecrire(Array(repeating: "A", count: 50)).count == Saisie.longueurMax)
+verifier("clavier : toutes les lettres",
+         Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)).isSubset(of: Set(Saisie.rangees.flatMap { $0 })))
+
 // Rangement des profils et des dessins, dans un dossier temporaire.
 do {
     let gestionnaire = FileManager.default

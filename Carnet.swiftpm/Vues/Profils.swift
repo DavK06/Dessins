@@ -52,7 +52,7 @@ struct ChoixProfil: View {
             .frame(maxWidth: .infinity)
         }
         .background(Couleurs.table.ignoresSafeArea())
-        .sheet(item: $enModification) { profil in
+        .fullScreenCover(item: $enModification) { profil in
             FormulaireProfil(profil: profil, famille: famille)
         }
     }
@@ -95,7 +95,7 @@ struct FormulaireProfil: View {
     @ObservedObject var famille: Famille
 
     @Environment(\.dismiss) private var fermer
-    @State private var confirmerSuppression = false
+    @State private var suppression = false
     @State private var prenomSaisi = ""
 
     private var prenom: String { profil.prenom.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -103,56 +103,86 @@ struct FormulaireProfil: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                Text(original == nil ? "Nouveau profil" : "Modifier le profil").font(.manuscrite(34))
-
-                TextField("Prénom", text: $profil.prenom)
-                    .font(.title2)
-                    .textFieldStyle(.roundedBorder)
-
-                Text("Niveau").font(.title3.weight(.semibold))
-                Picker("Niveau", selection: $profil.niveau) {
-                    ForEach(Niveau.allCases) { niveau in
-                        Text(niveau.nom).tag(niveau)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Text("Couleur").font(.title3.weight(.semibold))
-                HStack(spacing: 14) {
-                    ForEach(Profil.couleurs.indices, id: \.self) { i in
-                        boutonCouleur(i)
-                    }
-                }
-
-                HStack(spacing: 14) {
-                    Button("Annuler") { fermer() }.buttonStyle(BoutonSecondaire())
-                    Spacer(minLength: 0)
-                    Button("Enregistrer", action: valider)
-                        .buttonStyle(BoutonPrincipal())
-                        .disabled(prenom.isEmpty)
-                        .opacity(prenom.isEmpty ? 0.4 : 1)
-                }
-
-                if original != nil {
-                    Button("Supprimer ce profil") {
-                        prenomSaisi = ""
-                        confirmerSuppression = true
-                    }
-                    .foregroundStyle(Couleurs.terracotta)
-                }
+            VStack(alignment: .leading, spacing: 24) {
+                if suppression { confirmation } else { formulaire }
             }
             .foregroundStyle(Couleurs.graphite)
+            .frame(maxWidth: 760)
             .padding(32)
+            .frame(maxWidth: .infinity)
         }
         .background(Couleurs.table.ignoresSafeArea())
-        .alert("Supprimer ce profil ?", isPresented: $confirmerSuppression) {
-            TextField("Prénom", text: $prenomSaisi)
-            Button("Supprimer", role: .destructive, action: supprimer)
-            Button("Garder", role: .cancel) {}
-        } message: {
-            Text("Tous ses dessins seront perdus. Pour confirmer, écrivez son prénom : \(original?.prenom ?? "")")
+    }
+
+    @ViewBuilder
+    private var formulaire: some View {
+        Text(original == nil ? "Nouveau profil" : "Modifier le profil").font(.manuscrite(34))
+
+        champ($profil.prenom)
+
+        Text("Niveau").font(.title3.weight(.semibold))
+        Picker("Niveau", selection: $profil.niveau) {
+            ForEach(Niveau.allCases) { niveau in
+                Text(niveau.nom).tag(niveau)
+            }
         }
+        .pickerStyle(.segmented)
+
+        Text("Couleur").font(.title3.weight(.semibold))
+        HStack(spacing: 14) {
+            ForEach(Profil.couleurs.indices, id: \.self) { i in
+                boutonCouleur(i)
+            }
+        }
+
+        HStack(spacing: 14) {
+            Button("Annuler") { fermer() }.buttonStyle(BoutonSecondaire())
+            Spacer(minLength: 0)
+            Button("Enregistrer", action: valider)
+                .buttonStyle(BoutonPrincipal())
+                .disabled(prenom.isEmpty)
+                .opacity(prenom.isEmpty ? 0.4 : 1)
+        }
+
+        if original != nil {
+            Button("Supprimer ce profil") {
+                prenomSaisi = ""
+                suppression = true
+            }
+            .foregroundStyle(Couleurs.terracotta)
+        }
+    }
+
+    /// Recopier le prénom évite qu'un enfant supprime un profil par erreur.
+    @ViewBuilder
+    private var confirmation: some View {
+        Text("Supprimer ce profil ?").font(.manuscrite(34))
+        Text("Tous ses dessins seront perdus. Pour confirmer, écrivez son prénom : \(original?.prenom ?? "")")
+            .font(.title3)
+        champ($prenomSaisi)
+        HStack(spacing: 14) {
+            Button("Garder") { suppression = false }.buttonStyle(BoutonSecondaire())
+            Spacer(minLength: 0)
+            Button("Supprimer", action: supprimer)
+                .buttonStyle(BoutonPrincipal())
+                .disabled(!prenomConfirme)
+                .opacity(prenomConfirme ? 1 : 0.4)
+        }
+    }
+
+    @ViewBuilder
+    private func champ(_ texte: Binding<String>) -> some View {
+        TextField("Prénom", text: texte)
+            .font(.title)
+            .padding(16)
+            .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 14))
+        ClavierPrenom(texte: texte)
+    }
+
+    private var prenomConfirme: Bool {
+        guard let original else { return false }
+        let saisi = prenomSaisi.trimmingCharacters(in: .whitespacesAndNewlines)
+        return saisi.lowercased() == original.prenom.lowercased()
     }
 
     private func boutonCouleur(_ i: Int) -> some View {
@@ -176,11 +206,8 @@ struct FormulaireProfil: View {
         fermer()
     }
 
-    /// Le prénom à recopier évite qu'un enfant supprime un profil par erreur.
     private func supprimer() {
-        guard let original else { return }
-        let saisi = prenomSaisi.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard saisi.lowercased() == original.prenom.lowercased() else { return }
+        guard let original, prenomConfirme else { return }
         famille.supprimer(original)
         fermer()
     }
