@@ -21,6 +21,21 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     private var dessins: [PKDrawing]
     private var nombreTraits = 0
     private var modifie = false
+
+    /// La règle d'Apple, posée sur la feuille.
+    @Published var regle = false { didSet { canvas.isRulerActive = regle } }
+
+    /// Rayon de l'estompe quand elle est choisie.
+    private var rayonEstompe: CGFloat?
+    private var gommeActive = false
+    /// Historique du calque actif. L'estompe change des traits existants,
+    /// ce que l'annulation de PencilKit ne sait pas défaire.
+    private var passe: [PKDrawing] = []
+    private var futur: [PKDrawing] = []
+    private var actuel = PKDrawing()
+    private var enGeste = false
+    private var nouveauGeste = false
+    private var changeParNous = false
     private var enregistrementPrevu: Task<Void, Never>?
 
     /// - Parameter fichier: où garder le dessin, ou `nil` pour une feuille d'exercice non conservée.
@@ -43,7 +58,8 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
             visibles[calque.rawValue] = true
         }
         canvas.drawing = dessins[calque.rawValue]
-        nombreTraits = canvas.drawing.strokes.count
+        actuel = canvas.drawing
+        nombreTraits = actuel.strokes.count
         estVide = feuillet.estVide
         for autre in Calque.allCases where autre != calque {
             apercus[autre] = Stockage.apercu(dessins[autre.rawValue])
@@ -51,8 +67,100 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         canvas.delegate = self
     }
 
-    func annuler() { canvas.undoManager?.undo() }
-    func retablir() { canvas.undoManager?.redo() }
+    func annuler() {
+        guard let avant = passe.popLast() else { return }
+        futur.append(actuel)
+        revenir(a: avant)
+    }
+
+    func retablir() {
+        guard let apres = futur.popLast() else { return }
+        passe.append(actuel)
+        revenir(a: apres)
+    }
+
+    private func revenir(a dessin: PKDrawing) {
+        montrer(dessin)
+        actualiserEstVide()
+        programmerEnregistrement()
+    }
+
+    private func retenir(_ dessin: PKDrawing) {
+        passe.append(dessin)
+        if passe.count > 80 { passe.removeFirst() }
+        futur = []
+    }
+
+    /// Remplace le dessin affiché, sans que ce soit pris pour un geste.
+    private func montrer(_ dessin: PKDrawing) {
+        actuel = dessin
+        nombreTraits = dessin.strokes.count
+        changeParNous = true
+        canvas.drawing = dessin
+        canvas.undoManager?.removeAllActions()
+    }
+
+    // MARK: Estompe
+
+    func regler(estompe rayon: CGFloat?, gomme: Bool) {
+        if rayonEstompe != nil, rayon != rayonEstompe { estomper() }
+        rayonEstompe = rayon
+        gommeActive = gomme
+    }
+
+    /// Les gestes de l'estompe laissent un voile : on l'enlève et on fond les traits qu'il touche.
+    private func estomper() {
+        guard let rayon = rayonEstompe, !enGeste else { return }
+        let traits = canvas.drawing.strokes
+        guard traits.count > nombreTraits else { return }
+        var resultat = Array(traits[..<nombreTraits])
+        var touche = false
+        for voile in traits[nombreTraits...] {
+            let geste: [CGPoint] = voile.path.interpolatedPoints(by: .distance(5)).map {
+                $0.location.applying(voile.transform)
+            }
+            let frottement = Frottement(geste, rayon: rayon)
+            for i in resultat.indices {
+                if let fondu = ControleurFeuille.fondre(resultat[i], frottement) {
+                    resultat[i] = fondu
+                    touche = true
+                }
+            }
+        }
+        if touche {
+            retenir(actuel)
+            montrer(PKDrawing(strokes: resultat))
+            programmerEnregistrement()
+        } else {
+            montrer(actuel)
+        }
+    }
+
+    /// Seuls le crayon et la craie s'estompent, comme sur le papier. `nil` si le trait n'est pas touché.
+    private static func fondre(_ trait: PKStroke, _ frottement: Frottement) -> PKStroke? {
+        let encre = trait.ink.inkType
+        guard encre == .pencil || encre == .crayon else { return nil }
+        guard trait.renderBounds.intersects(frottement.cadre) else { return nil }
+        var touche = false
+        var points: [PKStrokePoint] = []
+        for p in trait.path {
+            let force = frottement.force(en: p.location.applying(trait.transform))
+            guard force > 0.01 else {
+                points.append(p)
+                continue
+            }
+            touche = true
+            let taille = CGSize(width: Frottement.largeur(p.size.width, force: force),
+                                height: Frottement.largeur(p.size.height, force: force))
+            points.append(PKStrokePoint(location: p.location, timeOffset: p.timeOffset, size: taille,
+                                        opacity: Frottement.opacite(p.opacity, force: force), force: p.force,
+                                        azimuth: p.azimuth, altitude: p.altitude))
+        }
+        guard touche else { return nil }
+        var copie = trait
+        copie.path = PKStrokePath(controlPoints: points, creationDate: trait.path.creationDate)
+        return copie
+    }
 
     // MARK: Calques
 
@@ -62,8 +170,9 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
             programmerEnregistrement()
         }
         guard nouveau != calque else { return }
-        dessins[calque.rawValue] = canvas.drawing
-        apercus[calque] = Stockage.apercu(canvas.drawing)
+        let quitte = dessinActif
+        dessins[calque.rawValue] = quitte
+        apercus[calque] = Stockage.apercu(quitte)
         apercus[nouveau] = nil
         calque = nouveau
         afficher(dessins[nouveau.rawValue])
@@ -82,16 +191,19 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     }
 
     private func afficher(_ dessin: PKDrawing) {
-        nombreTraits = dessin.strokes.count
-        canvas.drawing = dessin
         // Annuler ne doit pas rejouer un trait d'un autre calque.
-        canvas.undoManager?.removeAllActions()
+        passe = []
+        futur = []
+        montrer(dessin)
     }
+
+    /// Le calque actif, sans le voile d'une estompe en cours.
+    private var dessinActif: PKDrawing { rayonEstompe == nil ? canvas.drawing : actuel }
 
     /// Tous les calques, avec le dessin en cours.
     private var feuillet: Feuillet {
         var tous = Feuillet(dessins: dessins, visibles: visibles)
-        tous.dessins[calque.rawValue] = canvas.drawing
+        tous.dessins[calque.rawValue] = dessinActif
         return tous
     }
 
@@ -160,14 +272,48 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
 
     // MARK: PKCanvasViewDelegate
 
-    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-        let traits = canvasView.drawing.strokes
-        let nouveau = traits.count > nombreTraits
-        nombreTraits = traits.count
+    func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        enGeste = true
+        nouveauGeste = true
+        changeParNous = false
+    }
+
+    func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        enGeste = false
+        estomperEnsuite()
+    }
+
+    /// Après le retour de PencilKit, pour ne pas changer la feuille pendant qu'il la met à jour.
+    private func estomperEnsuite() {
+        guard rayonEstompe != nil else { return }
+        Task { [weak self] in self?.estomper() }
+    }
+
+    private func actualiserEstVide() {
         let actif = calque.rawValue
         let autresVides = dessins.indices.allSatisfy { $0 == actif || dessins[$0].strokes.isEmpty }
-        let vide = traits.isEmpty && autresVides
+        let vide = nombreTraits == 0 && autresVides
         if estVide != vide { estVide = vide }
+    }
+
+    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+        let dessin = canvasView.drawing
+        let traits = dessin.strokes
+        if changeParNous {
+            changeParNous = false
+            if traits.count == nombreTraits { return }
+        }
+        if rayonEstompe != nil {
+            estomperEnsuite()
+            return
+        }
+        // La gomme prévient plusieurs fois par geste : une seule étape à annuler.
+        if nouveauGeste || !gommeActive { retenir(actuel) }
+        nouveauGeste = false
+        actuel = dessin
+        let nouveau = traits.count > nombreTraits
+        nombreTraits = traits.count
+        actualiserEstVide()
         programmerEnregistrement()
 
         if nouveau, let trait = traits.last, let traitTermine {
@@ -216,6 +362,7 @@ struct FeuillePencil: UIViewRepresentable {
     }
 
     func updateUIView(_ vue: ConteneurFeuille, context: Context) {
+        controleur.regler(estompe: palette.rayonEstompe, gomme: palette.outil == .gomme)
         vue.canvas.tool = palette.outilPencilKit
         vue.canvas.drawingPolicy = dessinerAuDoigt ? .anyInput : .pencilOnly
     }

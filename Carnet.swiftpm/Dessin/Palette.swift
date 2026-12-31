@@ -45,9 +45,19 @@ final class Palette: ObservableObject {
         case .marqueur: return encre(.marker)
         case .plume: return encre(.fountainPen)
         case .stylo: return encre(.pen)
+        case .estompe:
+            // Simple voile montrant où l'on frotte : la feuille le remplace à la fin du geste.
+            let plage = PKInkingTool.InkType.marker.validWidthRange
+            let largeur = min(plage.upperBound, (rayonEstompe ?? 0) * 1.4)
+            return PKInkingTool(.marker, color: UIColor(hex: 0x9A9590).withAlphaComponent(0.2), width: largeur)
         case .lasso: return PKLassoTool()
         case .gomme: return PKEraserTool(.bitmap, width: [12, 30, 70][epaisseur])
         }
+    }
+
+    /// Rayon frotté, en unités de la page. `nil` pour les autres outils.
+    var rayonEstompe: CGFloat? {
+        outil == .estompe ? [16, 28, 46][epaisseur] : nil
     }
 
     private func encre(_ type: PKInkingTool.InkType) -> PKInkingTool {

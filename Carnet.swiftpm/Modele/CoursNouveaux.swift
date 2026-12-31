@@ -2,7 +2,7 @@ import Foundation
 
 /// Cours de la version 1.0. Leurs dessins sont des listes de points (PointsCours-….swift).
 enum CoursNouveaux {
-    static let tous: [Cours] = [rayures, caractere, deuxFuites, main, calques, troisQuarts, matieres, pose]
+    static let tous: [Cours] = [rayures, caractere, deuxFuites, main, calques, estompe, troisQuarts, matieres, pose]
 
     private static let rayures: Cours = {
         let page1: PageCours = PageCours(
@@ -212,6 +212,30 @@ enum CoursNouveaux {
             texte: "Deux minutes par pose, sans gommer. Les trois lignes d'abord, toujours.",
             genre: .creation(idees: ["Quelqu'un qui attend le bus", "Quelqu'un qui porte un sac lourd", "Une statue"]))
         return Cours(id: "pose", niveau: .adultes, titre: "L'équilibre d'une pose", sousTitre: "Épaules et bassin en sens contraire",
+                     pages: [page1, page2, page3, page4])
+    }()
+
+    private static let estompe: Cours = {
+        let page1: PageCours = PageCours(
+            titre: "Avant, après",
+            texte: "Les hachures posent l'ombre. L'estompe les frotte et les mélange : le passage du clair au foncé devient doux. Une estompe est un petit rouleau de papier ; ici, c'est l'outil à la main.",
+            genre: .notion(Illustration("Une boule hachurée et la même boule estompée", Croquis.lire(Croquis.avantApresCours), etiquettes: [Etiquette(texte: "hachures", position: CGPoint(x: 240, y: 610)), Etiquette(texte: "estompe", position: CGPoint(x: 710, y: 610))])))
+        let page2: PageCours = PageCours(
+            titre: "Laquelle est estompée ?",
+            texte: "Cherche où finit l'ombre.",
+            genre: .question([
+                Illustration("Boule aux hachures visibles", Croquis.lire(Croquis.bouleHachureeCours)),
+                Illustration("Boule à l'ombre fondue", Croquis.lire(Croquis.bouleFondueCours))
+            ], bonne: 1, explication: "Oui : on ne voit plus où l'ombre commence. Les deux façons sont belles, à toi de choisir."))
+        let page3: PageCours = PageCours(
+            titre: "Deux boules douces",
+            texte: "Prends le crayon et hachure les ombres en plusieurs couches. Choisis ensuite l'estompe et frotte en suivant la courbe, du foncé vers le clair. Garde le blanc de la lumière intact. (L'estompe est proposée à partir du niveau 9-12 ans.)",
+            genre: .observation(Illustration("Deux boules aux ombres fondues", Croquis.lire(Croquis.deuxBoulesCours)), aVerifier: "As-tu gardé une zone toute blanche ? Si l'ombre est trop pâle, remets du crayon par-dessus et recommence."))
+        let page4: PageCours = PageCours(
+            titre: "Doux et net",
+            texte: "Un dessin est plus vivant avec les deux : du flou dans les ombres, des traits nets devant.",
+            genre: .creation(idees: ["Un nuage d'orage", "Un chat endormi au poil doux", "Un œuf dans un nid bien net"]))
+        return Cours(id: "estompe", niveau: .grands, titre: "Fondre les ombres", sousTitre: "Passer du clair au foncé avec l'estompe",
                      pages: [page1, page2, page3, page4])
     }()
 }

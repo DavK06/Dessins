@@ -1,7 +1,7 @@
 import Foundation
 
 enum Outil: String, CaseIterable, Identifiable {
-    case crayon, craie, feutre, pinceau, marqueur, plume, stylo, lasso, gomme
+    case crayon, craie, feutre, pinceau, marqueur, plume, stylo, estompe, lasso, gomme
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum Outil: String, CaseIterable, Identifiable {
         case .marqueur: return "Marqueur"
         case .plume: return "Plume"
         case .stylo: return "Stylo"
+        case .estompe: return "Estompe"
         case .lasso: return "Lasso"
         case .gomme: return "Gomme"
         }
@@ -29,12 +30,13 @@ enum Outil: String, CaseIterable, Identifiable {
         case .marqueur: return "highlighter"
         case .plume: return "paintbrush"
         case .stylo: return "pencil.line"
+        case .estompe: return "hand.draw"
         case .lasso: return "lasso"
         case .gomme: return "eraser"
         }
     }
 
-    var utiliseCouleur: Bool { self != .gomme && self != .lasso }
+    var utiliseCouleur: Bool { self != .gomme && self != .lasso && self != .estompe }
 }
 
 enum Niveau: String, Codable, CaseIterable, Identifiable {
@@ -56,7 +58,7 @@ enum Niveau: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .petits: return [.craie, .feutre, .gomme]
         case .enfants: return [.crayon, .craie, .feutre, .pinceau, .gomme]
-        case .grands: return [.crayon, .craie, .feutre, .pinceau, .marqueur, .plume, .gomme]
+        case .grands: return [.crayon, .craie, .feutre, .pinceau, .marqueur, .plume, .estompe, .gomme]
         case .adultes: return Outil.allCases
         }
     }
@@ -72,6 +74,8 @@ enum Niveau: String, Codable, CaseIterable, Identifiable {
     }
 
     var tailleBouton: CGFloat { self == .petits ? 72 : 52 }
+    /// La règle arrive quand on construit des dessins.
+    var avecRegle: Bool { self != .petits }
     /// Les calques restent cachés pour les plus jeunes.
     var avecCalques: Bool { self == .grands || self == .adultes }
     var litAutomatiquement: Bool { self == .petits }

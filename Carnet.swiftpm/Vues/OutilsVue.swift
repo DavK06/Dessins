@@ -45,6 +45,13 @@ struct ChoixOutils: View {
                 }
             }
 
+            if palette.outil == .estompe {
+                Text("Frotte le crayon ou la craie.")
+                    .font(.footnote)
+                    .foregroundStyle(Couleurs.discret)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(spacing: 4) {
                 ForEach(0..<3, id: \.self) { i in
                     Button {
@@ -86,6 +93,28 @@ struct ChoixOutils: View {
     }
 }
 
+/// Pose ou retire la règle : le trait se colle à son bord.
+private struct BoutonRegle: View {
+    @ObservedObject var controleur: ControleurFeuille
+
+    var body: some View {
+        Button { controleur.regle.toggle() } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "ruler").font(.title2)
+                Text("Règle").font(.footnote)
+            }
+            .foregroundStyle(controleur.regle ? Color.white : Couleurs.graphite)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(controleur.regle ? Couleurs.terracotta : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Règle")
+        .accessibilityAddTraits(controleur.regle ? .isSelected : [])
+    }
+}
+
 struct BarreOutils: View {
     let palette: Palette
     let controleur: ControleurFeuille
@@ -108,6 +137,10 @@ struct BarreOutils: View {
                 ChoixOutils(palette: palette, niveau: niveau)
             }
             Divider()
+            if niveau.avecRegle {
+                BoutonRegle(controleur: controleur)
+                Divider()
+            }
             // Une feuille d'exercice n'est pas conservée : pas besoin de calques.
             if niveau.avecCalques && controleur.fichier != nil {
                 BoutonCalques(controleur: controleur)

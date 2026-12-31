@@ -94,7 +94,7 @@ verifier("chaque niveau a une gomme, sans doublon",
 
 for n in Niveau.allCases {
     verifier("\(n.nom) : cours et deux dessins guidés",
-             Cours.pour(n).count == [.petits: 4, .enfants: 6, .grands: 7, .adultes: 7][n] && Lecon.toutes.filter { $0.niveau == n }.count == 2)
+             Cours.pour(n).count == [.petits: 4, .enfants: 6, .grands: 8, .adultes: 7][n] && Lecon.toutes.filter { $0.niveau == n }.count == 2)
 }
 verifier("identifiants de cours uniques", Set(Cours.tous.map(\.id)).count == Cours.tous.count)
 for cours in Cours.tous {
@@ -194,6 +194,27 @@ do {
              rangement.dessins(de: lea).filter { $0.titre == "Le chat" }.count == 2)
     verifier("deux feuilles libres distinctes",
              rangement.nouvelleFeuille(de: lea) != rangement.nouvelleFeuille(de: lea))
+
+    // Estompe
+    let passage = Frottement(stride(from: CGFloat(100), through: 300, by: 5).map { CGPoint(x: $0, y: 200) }, rayon: 28)
+    verifier("estompe : forte au centre, douce au bord, nulle ailleurs",
+             passage.force(en: CGPoint(x: 200, y: 200)) > 0.9 && passage.force(en: CGPoint(x: 200, y: 214)) < 0.7
+             && passage.force(en: CGPoint(x: 200, y: 214)) > 0.3 && passage.force(en: CGPoint(x: 200, y: 229)) == 0
+             && passage.force(en: CGPoint(x: 500, y: 200)) == 0)
+    verifier("estompe : un geste vide ne touche rien", Frottement([], rayon: 28).force(en: .zero) == 0)
+    var large: CGFloat = 4, opaque: CGFloat = 1
+    for _ in 0..<50 { large = Frottement.largeur(large, force: 1); opaque = Frottement.opacite(opaque, force: 1) }
+    verifier("estompe : cinquante passages gardent le trait visible", large == 40 && abs(opaque - 0.12) < 0.001)
+    verifier("estompe : ne rétrécit ni ne renforce un trait", Frottement.largeur(60, force: 1) == 60 && Frottement.opacite(0.05, force: 1) == 0.05)
+    let debutEstompe = Date()
+    let long = Frottement((0..<4000).map { CGPoint(x: 500 + 300 * cos(CGFloat($0) / 9), y: 375 + 200 * sin(CGFloat($0) / 13)) }, rayon: 46)
+    var somme: CGFloat = 0
+    for i in 0..<20_000 { somme += long.force(en: CGPoint(x: CGFloat(i % 1000), y: CGFloat(i / 27))) }
+    let dureeEstompe = Date().timeIntervalSince(debutEstompe)
+    print("estompe, 20 000 points très frottés : \(Int(dureeEstompe * 1000)) ms")
+    verifier("estompe : rapide sur un dessin chargé", somme > 0 && dureeEstompe < 1.5)
+    verifier("règle dès 6 ans, estompe dès 9 ans", Niveau.allCases.filter(\.avecRegle) == [.enfants, .grands, .adultes]
+             && Niveau.allCases.filter { $0.outils.contains(.estompe) } == [.grands, .adultes])
 
     // Calques
     let ancien = Data("dessin PencilKit".utf8)

@@ -263,6 +263,10 @@ enum DessinsCours {
             t += Trace.gris(v, .ligne(haut + bas.reversed()))
         }
         switch genre {
+        case 4: // Hachures seules, avant l'estompe.
+            for (b, a, p) in [(-0.1, 2.3, 13), (0.3, 2.3, 13), (0.45, 0.8, 13)] as [(CGFloat, CGFloat, CGFloat)] { t += Trace.hachurer(.ombreBoule(c, rayon: r - 4, angle: 0.75, bord: b), angle: a, pas: p) }
+        case 5: // Les mêmes, fondues.
+            for i in 0..<22 { t += Trace.gris(0.045, .ombreBoule(c, rayon: r - 2, angle: 0.75, bord: -0.45 + CGFloat(i) * 0.062)) }
         case 0: // Mat : passage doux.
             for i in 0..<12 { t += Trace.gris(0.062, .ombreBoule(c, rayon: r - 2, angle: 0.75, bord: -0.35 + CGFloat(i) * 0.1)) }
             t += Trace.hachurer(.ombreBoule(c, rayon: r - 4, angle: 0.75, bord: 0.4), angle: 2.3, pas: 11)
@@ -337,7 +341,8 @@ enum DessinsCours {
         ("Calques", ["pileCalques", "etapesCalques", "toucanFormes", "toucanCouleurs", "toucanTraits"]),
         ("TroisQuarts", ["craneTourne", "troisReperes", "troisJuste", "troisFaux"]),
         ("Matieres", ["quatreMatieres", "bouleMate", "bouleMetal", "bouleVerre", "deuxMatieres"]),
-        ("Pose", ["posesReperes", "poseRaide", "poseHanche"])
+        ("Pose", ["posesReperes", "poseRaide", "poseHanche"]),
+        ("Estompe", ["avantApres", "bouleHachuree", "bouleFondue", "deuxBoules"])
     ]
 
     /// Retire les points qui n'apportent rien : écart maximal d'un tiers de point.
@@ -361,6 +366,7 @@ enum DessinsCours {
         ("pileCalques", pile), ("etapesCalques", etapes), ("toucanFormes", toucanFormes), ("toucanCouleurs", toucanCouleurs), ("toucanTraits", toucanTraits),
         ("craneTourne", craneTourne), ("troisReperes", troisReperes), ("troisJuste", trois(juste: true)), ("troisFaux", trois(juste: false)),
         ("quatreMatieres", quatreMatieres), ("bouleMate", boule(0)), ("bouleMetal", boule(1)), ("bouleVerre", boule(2)), ("deuxMatieres", deuxMatieres),
-        ("posesReperes", silhouette(raide, 270) + axes(raide, 270) + silhouette(hanche, 710) + axes(hanche, 710)), ("poseRaide", silhouette(raide, 500)), ("poseHanche", silhouette(hanche, 500))
+        ("posesReperes", silhouette(raide, 270) + axes(raide, 270) + silhouette(hanche, 710) + axes(hanche, 710)), ("poseRaide", silhouette(raide, 500)), ("poseHanche", silhouette(hanche, 500)),
+        ("avantApres", deplacer(boule(4), 0.66, -90, 110) + deplacer(boule(5), 0.66, 380, 110)), ("bouleHachuree", boule(4)), ("bouleFondue", boule(5)), ("deuxBoules", deplacer(boule(5), 0.85, -60, 60) + deplacer(boule(5), 0.5, 470, 290))
     ]
 }
