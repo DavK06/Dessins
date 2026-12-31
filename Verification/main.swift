@@ -36,7 +36,12 @@ func illustrations(_ page: PageCours) -> [Illustration] {
 // Planche de toutes les illustrations, une ligne par cours.
 if CommandLine.arguments.contains("svg") {
     var sortie = ""
-    let lignes = Cours.tous.map { $0.pages.flatMap(illustrations) } + [Array(Lecon.toutes.prefix(4)).map(\.apercu), Array(Lecon.toutes.suffix(4)).map(\.apercu)]
+    var lignes: [[Illustration]] = Cours.tous.map { $0.pages.flatMap(illustrations) }
+    var galerie: [Illustration] = ModeleDessin.tous.map(\.illustration)
+    if CommandLine.arguments.contains("modeles") { lignes = [] } else { galerie = Lecon.toutes.map(\.apercu) }
+    for debut in stride(from: 0, to: galerie.count, by: 6) {
+        lignes.append(Array(galerie[debut..<min(debut + 6, galerie.count)]))
+    }
     for (ligne, images) in lignes.enumerated() {
         for (colonne, image) in images.enumerated() {
             sortie += "<g transform='translate(\(colonne * 1040),\(ligne * 790))'><rect width='1000' height='750' fill='#FFFDF7'/>"
@@ -134,6 +139,16 @@ verifier("clavier : pas d'espace au début", ecrire([" ", "T", "O", "M"]) == "To
 verifier("clavier : longueur limitée", ecrire(Array(repeating: "A", count: 50)).count == Saisie.longueurMax)
 verifier("clavier : toutes les lettres",
          Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)).isSubset(of: Set(Saisie.rangees.flatMap { $0 })))
+
+for modele in ModeleDessin.tous {
+    let points = modele.illustration.traces.flatMap(\.forme.points)
+    if !points.allSatisfy(cadre.contains) || modele.illustration.cadre.width < 200 {
+        verifier("modèle « \(modele.titre) » dans la page (\(modele.illustration.cadre))", false)
+    }
+}
+verifier("\(ModeleDessin.tous.count) modèles, identifiants uniques", Set(ModeleDessin.tous.map(\.id)).count == ModeleDessin.tous.count)
+verifier("des modèles pour chaque niveau", Niveau.allCases.allSatisfy { n in ModeleDessin.tous.filter { $0.niveau == n }.count >= 9 })
+verifier("un dessin de modèle garde son titre dans le carnet", Rangement.titre("modele-hibou--copie") == "Le hibou")
 
 // Rangement des profils et des dessins, dans un dossier temporaire.
 do {

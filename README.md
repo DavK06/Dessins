@@ -1,8 +1,8 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.4 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
-8 dessins guidés (2 par niveau), des feuilles libres et des outils adaptés à l'âge.
+Version 0.5 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
+8 dessins guidés (2 par niveau), une bibliothèque de 57 modèles, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
 un modèle placé à côté de la feuille, avec comparaison à la demande, puis une création libre.
@@ -35,7 +35,7 @@ swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Verification/main.swift -o
 ```
 
 Avec l'argument `svg`, le programme affiche la planche de toutes les illustrations :
-`/tmp/verif svg > /tmp/planche.svg`.
+`/tmp/verif svg > /tmp/planche.svg`. Ajouter `modeles` pour la bibliothèque de modèles.
 
 ## Ajouter un cours ou un dessin guidé
 
@@ -43,3 +43,6 @@ Ajouter un `Cours` dans `Modele/Cours.swift`, avec ses dessins dans `Modele/Dess
 puis lancer la vérification ci-dessus.
 
 Un dessin guidé est une `Lecon` dans `Modele/LeconsGuidees.swift`, à ajouter à `Lecon.toutes`.
+
+Un modèle s'ajoute dans `Modele/Modeles.swift`, avec son dessin dans `Modele/Galerie.swift`.
+Garder des expressions courtes : Swift abandonne la compilation si une expression est trop longue à analyser.

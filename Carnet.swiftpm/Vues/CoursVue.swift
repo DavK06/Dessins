@@ -134,19 +134,23 @@ struct PageDessin: View {
     let modele: Illustration?
     let idees: [String]
     let aVerifier: String
+    /// Propose aussi d'afficher le modèle sous la feuille, pour repasser dessus.
+    let repassage: Bool
     @Binding var remarque: String?
 
     @StateObject private var palette: Palette
     @StateObject private var feuille: ControleurFeuille
     @State private var comparaison: Illustration?
     @State private var idee = -1
+    @State private var modeleDessous = false
 
     init(fichier: URL, niveau: Niveau, modele: Illustration?, idees: [String],
-         aVerifier: String, remarque: Binding<String?>) {
+         aVerifier: String, repassage: Bool = false, remarque: Binding<String?>) {
         self.niveau = niveau
         self.modele = modele
         self.idees = idees
         self.aVerifier = aVerifier
+        self.repassage = repassage
         _remarque = remarque
         _palette = StateObject(wrappedValue: Palette(niveau: niveau))
         _feuille = StateObject(wrappedValue: ControleurFeuille(fichier: fichier))
@@ -164,6 +168,8 @@ struct PageDessin: View {
                 PlanDeTravail(controleur: feuille, palette: palette, niveau: niveau) {
                     if let comparaison {
                         IllustrationVue(illustration: comparaison).opacity(0.4)
+                    } else if modeleDessous, let modele {
+                        IllustrationVue(illustration: modele).opacity(0.25)
                     }
                 }
             }
@@ -179,10 +185,20 @@ struct PageDessin: View {
             VStack(spacing: 12) {
                 IllustrationVue(illustration: modele)
                     .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 6))
-                Button(comparaison == nil ? "Comparer" : "Cacher") { comparer(modele) }
+                if repassage {
+                    Button(modeleDessous ? "Enlever le modèle" : "Repasser dessus") {
+                        modeleDessous.toggle()
+                        comparaison = nil
+                        remarque = nil
+                    }
                     .buttonStyle(BoutonSecondaire())
-                    .disabled(feuille.estVide)
-                    .opacity(feuille.estVide ? 0.4 : 1)
+                }
+                if !modeleDessous {
+                    Button(comparaison == nil ? "Comparer" : "Cacher") { comparer(modele) }
+                        .buttonStyle(BoutonSecondaire())
+                        .disabled(feuille.estVide)
+                        .opacity(feuille.estVide ? 0.4 : 1)
+                }
             }
         } else {
             VStack(spacing: 12) {

@@ -27,7 +27,8 @@ struct Racine: View {
 
 struct Accueil: View {
     enum Ecran {
-        case accueil, carnet
+        case accueil, carnet, modeles
+        case modele(ModeleDessin)
         case lecon(Lecon)
         case cours(Cours)
         case libre(URL)
@@ -41,6 +42,9 @@ struct Accueil: View {
     @State private var ecran = Ecran.accueil
     /// Niveau des cours affichés : conseillé par le profil, jamais imposé.
     @State private var niveauAffiche: Niveau
+
+    /// Thème ouvert dans la bibliothèque, conservé au retour d'un dessin.
+    @State private var theme = ModeleDessin.Theme.animaux
 
     init(profil: Profil, famille: Famille, changer: @escaping () -> Void) {
         self.profil = profil
@@ -58,6 +62,12 @@ struct Accueil: View {
         case .carnet:
             CarnetVue(profil: profil, rangement: rangement,
                       ouvrir: { ecran = .reprise($0) }, quitter: { ecran = .accueil })
+        case .modeles:
+            ModelesVue(theme: $theme, dejaDessines: dejaDessines,
+                       ouvrir: { ecran = .modele($0) }, quitter: { ecran = .accueil })
+        case let .modele(modele):
+            FeuilleModele(modele: modele, niveau: profil.niveau,
+                          fichier: rangement.fichier(modele.nomFichier, de: profil)) { ecran = .modeles }
         case let .lecon(lecon):
             LeconVue(lecon: lecon, niveau: profil.niveau,
                      fichier: rangement.fichier(lecon.id, de: profil)) { ecran = .accueil }
@@ -72,6 +82,10 @@ struct Accueil: View {
         case let .reprise(dessin):
             FeuilleSeule(titre: dessin.titre, niveau: profil.niveau, fichier: dessin.fichier) { ecran = .carnet }
         }
+    }
+
+    private var dejaDessines: Set<String> {
+        Set(rangement.dessins(de: profil).map { $0.fichier.deletingPathExtension().lastPathComponent })
     }
 
     private var menu: some View {
@@ -108,6 +122,10 @@ struct Accueil: View {
                 Label("Feuille libre", systemImage: "scribble")
             }
             .buttonStyle(BoutonPrincipal())
+            Button { ecran = .modeles } label: {
+                Label("Modèles", systemImage: "square.grid.2x2")
+            }
+            .buttonStyle(BoutonSecondaire())
             Button { ecran = .carnet } label: {
                 Label("Mon carnet", systemImage: "book")
             }
