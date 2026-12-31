@@ -8,11 +8,17 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
 
     @Published private(set) var estVide = true
     @Published private(set) var erreurEnregistrement = false
+    /// Calque sur lequel on dessine. Les autres sont affichés en images fixes.
+    @Published private(set) var calque = Calque.trait
+    @Published private(set) var visibles: [Bool]
+    @Published private(set) var apercus: [Calque: UIImage] = [:]
 
     /// Appelé à la fin de chaque nouveau trait.
     var traitTermine: (([PointTrace]) -> Void)?
 
-    private let fichier: URL?
+    let fichier: URL?
+    /// Dessins des calques. Celui du calque actif est dans `canvas`.
+    private var dessins: [PKDrawing]
     private var nombreTraits = 0
     private var modifie = false
     private var enregistrementPrevu: Task<Void, Never>?
@@ -20,6 +26,9 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     /// - Parameter fichier: où garder le dessin, ou `nil` pour une feuille d'exercice non conservée.
     init(fichier: URL?) {
         self.fichier = fichier
+        let feuillet = fichier.map(Stockage.lire) ?? Feuillet()
+        dessins = feuillet.dessins
+        visibles = feuillet.visibles
         super.init()
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
@@ -28,21 +37,71 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         canvas.isScrollEnabled = false
         canvas.bounces = false
         canvas.contentInsetAdjustmentBehavior = .never
-        if let fichier {
-            canvas.drawing = Stockage.lire(fichier)
+        // On reprend sur le dessin au propre, ou sur un autre calque s'il est caché.
+        if !visibles[calque.rawValue] {
+            calque = ContenuFeuille.remplacant(de: calque, visibles: visibles) ?? .trait
+            visibles[calque.rawValue] = true
         }
+        canvas.drawing = dessins[calque.rawValue]
         nombreTraits = canvas.drawing.strokes.count
-        estVide = nombreTraits == 0
+        estVide = feuillet.estVide
+        for autre in Calque.allCases where autre != calque {
+            apercus[autre] = Stockage.apercu(dessins[autre.rawValue])
+        }
         canvas.delegate = self
     }
 
     func annuler() { canvas.undoManager?.undo() }
     func retablir() { canvas.undoManager?.redo() }
 
-    func effacerTout() {
-        canvas.drawing = PKDrawing()
+    // MARK: Calques
+
+    func activer(_ nouveau: Calque) {
+        if !visibles[nouveau.rawValue] {
+            visibles[nouveau.rawValue] = true
+            programmerEnregistrement()
+        }
+        guard nouveau != calque else { return }
+        dessins[calque.rawValue] = canvas.drawing
+        apercus[calque] = Stockage.apercu(canvas.drawing)
+        apercus[nouveau] = nil
+        calque = nouveau
+        afficher(dessins[nouveau.rawValue])
+    }
+
+    /// Cache ou montre un calque. Il en reste toujours un sur lequel dessiner.
+    func basculerVisibilite(_ cible: Calque) {
+        if visibles[cible.rawValue] {
+            guard let autre = ContenuFeuille.remplacant(de: cible, visibles: visibles) else { return }
+            if cible == calque { activer(autre) }
+            visibles[cible.rawValue] = false
+        } else {
+            visibles[cible.rawValue] = true
+        }
+        programmerEnregistrement()
+    }
+
+    private func afficher(_ dessin: PKDrawing) {
+        nombreTraits = dessin.strokes.count
+        canvas.drawing = dessin
+        // Annuler ne doit pas rejouer un trait d'un autre calque.
         canvas.undoManager?.removeAllActions()
-        nombreTraits = 0
+    }
+
+    /// Tous les calques, avec le dessin en cours.
+    private var feuillet: Feuillet {
+        var tous = Feuillet(dessins: dessins, visibles: visibles)
+        tous.dessins[calque.rawValue] = canvas.drawing
+        return tous
+    }
+
+    func effacerTout() {
+        let vierge = Feuillet()
+        dessins = vierge.dessins
+        visibles = vierge.visibles
+        apercus = [:]
+        calque = .trait
+        afficher(PKDrawing())
         estVide = true
         modifie = true
         enregistrer()
@@ -66,7 +125,7 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         enregistrementPrevu?.cancel()
         guard let fichier, modifie else { return }
         do {
-            try Stockage.ecrire(canvas.drawing, dans: fichier)
+            try Stockage.ecrire(feuillet, dans: fichier)
             modifie = false
             erreurEnregistrement = false
         } catch {
@@ -75,10 +134,29 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     }
 
     /// Zone occupée par le dessin, dans la page logique.
-    var cadreDessin: CGRect { canvas.drawing.bounds }
+    /// Les traits au propre comptent seuls s'il y en a : la construction dépasse souvent.
+    var cadreDessin: CGRect {
+        let tous = feuillet.dessins
+        let propre = tous[Calque.trait.rawValue]
+        if !propre.strokes.isEmpty { return propre.bounds }
+        var cadre = CGRect.null
+        for dessin in tous where !dessin.strokes.isEmpty { cadre = cadre.union(dessin.bounds) }
+        return cadre
+    }
 
     /// Image de la page entière sur fond papier.
-    func image() -> UIImage { Stockage.image(canvas.drawing, echelle: 2) }
+    func image() -> UIImage { Stockage.image(feuillet, echelle: 2) }
+
+    private func programmerEnregistrement() {
+        guard fichier != nil else { return }
+        modifie = true
+        enregistrementPrevu?.cancel()
+        enregistrementPrevu = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.enregistrer()
+        }
+    }
 
     // MARK: PKCanvasViewDelegate
 
@@ -86,17 +164,11 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         let traits = canvasView.drawing.strokes
         let nouveau = traits.count > nombreTraits
         nombreTraits = traits.count
-        if estVide != traits.isEmpty { estVide = traits.isEmpty }
-
-        if fichier != nil {
-            modifie = true
-            enregistrementPrevu?.cancel()
-            enregistrementPrevu = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                self?.enregistrer()
-            }
-        }
+        let actif = calque.rawValue
+        let autresVides = dessins.indices.allSatisfy { $0 == actif || dessins[$0].strokes.isEmpty }
+        let vide = traits.isEmpty && autresVides
+        if estVide != vide { estVide = vide }
+        programmerEnregistrement()
 
         if nouveau, let trait = traits.last, let traitTermine {
             traitTermine(trait.path.interpolatedPoints(by: .distance(5)).map {

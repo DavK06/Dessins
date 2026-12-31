@@ -72,6 +72,8 @@ enum Niveau: String, Codable, CaseIterable, Identifiable {
     }
 
     var tailleBouton: CGFloat { self == .petits ? 72 : 52 }
+    /// Les calques restent cachés pour les plus jeunes.
+    var avecCalques: Bool { self == .grands || self == .adultes }
     var litAutomatiquement: Bool { self == .petits }
 }
 

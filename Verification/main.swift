@@ -191,6 +191,25 @@ do {
     verifier("deux feuilles libres distinctes",
              rangement.nouvelleFeuille(de: lea) != rangement.nouvelleFeuille(de: lea))
 
+    // Calques
+    let ancien = Data("dessin PencilKit".utf8)
+    var contenu = try ContenuFeuille.decoder(ancien)
+    verifier("ancien dessin : lu sur le calque Dessin", contenu.calques == [Data(), Data(), ancien] && contenu.visibles == [true, true, true])
+    verifier("dessin sans calque : fichier inchangé", try contenu.encoder() == ancien)
+    contenu.calques[Calque.construction.rawValue] = Data([0, 1, 2, 255])
+    contenu.visibles[Calque.construction.rawValue] = false
+    verifier("calques relus à l'identique", try ContenuFeuille.decoder(contenu.encoder()) == contenu)
+    var cache = try ContenuFeuille.decoder(ancien)
+    cache.visibles[Calque.trait.rawValue] = false
+    verifier("dessin caché : reste caché", try ContenuFeuille.decoder(cache.encoder()) == cache)
+    let coupe = try contenu.encoder().dropLast(12)
+    verifier("fichier de calques abîmé : signalé", (try? ContenuFeuille.decoder(Data(coupe))) == nil)
+    verifier("cacher le calque actif : un autre prend le relais",
+             ContenuFeuille.remplacant(de: .construction, visibles: [true, true, true]) == .trait
+             && ContenuFeuille.remplacant(de: .trait, visibles: [false, true, true]) == .couleur
+             && ContenuFeuille.remplacant(de: .trait, visibles: [false, false, true]) == nil)
+    verifier("calques réservés aux 9 ans et plus", Niveau.allCases.filter(\.avecCalques) == [.grands, .adultes])
+
     // Sauvegarde complète, puis restauration dans une application vide.
     let dossier = racine.appendingPathComponent("Fichiers")
     let neuve = Rangement(racine: racine.appendingPathComponent("neuve"))

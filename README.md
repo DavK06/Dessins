@@ -1,7 +1,7 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.8 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
+Version 0.9 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
 8 dessins guidés (2 par niveau), une bibliothèque de 89 modèles, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
@@ -47,6 +47,10 @@ Un dessin guidé est une `Lecon` dans `Modele/LeconsGuidees.swift`, à ajouter �
 Un modèle s'ajoute dans `Modele/Modeles.swift`, avec son dessin dans `Modele/Galerie.swift`.
 Les modèles détaillés sont dans `Modele/GalerieAvancee.swift`, leurs conseils et tracés de construction dans `Modele/Conseils.swift`.
 Garder des expressions courtes : Swift abandonne la compilation si une expression est trop longue à analyser.
+
+## Calques
+
+À partir de 9 ans, une feuille a trois calques fixes : construction, couleur, dessin. Un dessin fait sur le seul calque « Dessin » garde le format des versions précédentes ; sinon le fichier commence par `CARNET-CALQUES-1` (voir `Modele/Calque.swift`), que les versions antérieures à la 0.9 ne savent pas lire.
 
 ## Sauvegarde
 

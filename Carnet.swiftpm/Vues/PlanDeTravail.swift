@@ -33,7 +33,9 @@ struct PlanDeTravail<Guide: View>: View {
         ZStack {
             Couleurs.papier
             guide.allowsHitTesting(false)
+            ApercuCalques(controleur: controleur, dessus: false)
             FeuillePencil(controleur: controleur, palette: palette, dessinerAuDoigt: dessinerAuDoigt)
+            ApercuCalques(controleur: controleur, dessus: true)
         }
         .aspectRatio(Page.taille.width / Page.taille.height, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 6))

@@ -108,6 +108,11 @@ struct BarreOutils: View {
                 ChoixOutils(palette: palette, niveau: niveau)
             }
             Divider()
+            // Une feuille d'exercice n'est pas conservée : pas besoin de calques.
+            if niveau.avecCalques && controleur.fichier != nil {
+                BoutonCalques(controleur: controleur)
+                Divider()
+            }
             Menu {
                 Toggle("Dessiner au doigt", isOn: $dessinerAuDoigt)
                 Toggle("Outils à droite (gaucher)", isOn: $gaucher)
