@@ -11,10 +11,11 @@ enum Saisie {
     ]
 
     /// Majuscule au début du prénom et après un espace ou un tiret, minuscule ailleurs.
-    static func ajouter(_ touche: String, a texte: String) -> String {
-        guard texte.count < longueurMax else { return texte }
+    static func ajouter(_ touche: String, a texte: String, phrase: Bool = false) -> String {
+        guard texte.count < (phrase ? Envie.longueurMax : longueurMax) else { return texte }
         let debut = texte.isEmpty || texte.hasSuffix(" ") || texte.hasSuffix("-")
         if debut && [" ", "-", "'"].contains(touche) { return texte }
-        return texte + (debut ? touche.uppercased() : touche.lowercased())
+        let majuscule = phrase ? texte.isEmpty : debut
+        return texte + (majuscule ? touche.uppercased() : touche.lowercased())
     }
 }

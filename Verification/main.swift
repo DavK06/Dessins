@@ -295,6 +295,23 @@ do {
     let relue = try JSONDecoder().decode(Sauvegarde.self, from: JSONSerialization.data(withJSONObject: vieille))
     verifier("sauvegarde d'une ancienne version : toujours lisible", relue.modeles == nil && !relue.profils.isEmpty)
     Ajouts.charger([])
+
+    // Envies
+    let envie = Envie(id: Envie.reference(sauf: []), profil: lea.id, sujet: Envie.nettoyer("  un château \n fort  "), niveau: .grands)
+    verifier("envie : sur une ligne", envie.sujet == "un château fort" && Envie.nettoyer(" \n ").isEmpty
+             && Envie.nettoyer(String(repeating: "a", count: 500)).count == Envie.longueurMax)
+    let demande = Envie.demande([envie])
+    verifier("demande : sujet, âge et référence, sans prénom", demande.contains("- un château fort (\(Niveau.grands.nom)) [\(envie.id)]") && !demande.contains(lea.prenom))
+    try rangement.ecrireEnvies([envie])
+    try Sauvegarde.ecrire(rangement, dans: autreDossier)
+    for _ in 0..<2 { _ = try Sauvegarde.restaurerDerniere(de: autreDossier, dans: autre) }
+    verifier("envies : retrouvées après une mise à jour, sans doublon", autre.lireEnvies() == [envie])
+    vieille["envies"] = nil
+    verifier("sauvegarde de la 1.3 : toujours lisible", try JSONDecoder().decode(Sauvegarde.self, from: JSONSerialization.data(withJSONObject: vieille)).envies == nil)
+    var reponse = bon
+    reponse.envie = envie.id
+    verifier("fichier reçu : garde la référence de l'envie", try PaquetModeles.lire(paquet([reponse]))[0].envie == envie.id)
+    verifier("clavier de secours : phrase", ["U", "N", " ", "C", "H", "A", "T"].reduce("") { Saisie.ajouter($1, a: $0, phrase: true) } == "Un chat")
     let envoye = URL(fileURLWithPath: "Paquets/Modeles-1-axolotl-et-carpe.json")
     verifier("fichier envoyé : accepté par l'application", try PaquetModeles.lire(Data(contentsOf: envoye)).count == 2)
 

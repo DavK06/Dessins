@@ -5,6 +5,9 @@ import UIKit
 /// Par défaut, le Pencil y déclenche l'écriture manuscrite et le clavier peut rester fermé.
 struct ChampPrenom: UIViewRepresentable {
     @Binding var texte: String
+    var invite = "Prénom"
+    /// Une phrase plutôt qu'un prénom : majuscule au début et correction automatique.
+    var phrase = false
     /// Chaque changement de valeur redemande l'ouverture du clavier.
     let demande: Int
     /// Appelé si le clavier de l'iPad reste fermé malgré plusieurs essais.
@@ -15,14 +18,14 @@ struct ChampPrenom: UIViewRepresentable {
     func makeUIView(context: Context) -> ChampAvecClavier {
         _ = SuiviClavier.partage // Commence à écouter avant la première ouverture.
         let champ = ChampAvecClavier(frame: .zero)
-        champ.placeholder = "Prénom"
+        champ.placeholder = invite
         champ.font = UIFont.preferredFont(forTextStyle: .title1)
         champ.textColor = UIColor(hex: 0x33302E)
-        champ.autocapitalizationType = .words
-        champ.autocorrectionType = .no
+        champ.autocapitalizationType = phrase ? .sentences : .words
+        champ.autocorrectionType = phrase ? .default : .no
         champ.returnKeyType = .done
         champ.clearButtonMode = .whileEditing
-        champ.accessibilityLabel = "Prénom"
+        champ.accessibilityLabel = phrase ? "Dessin souhaité" : "Prénom"
         champ.delegate = context.coordinator
         champ.clavierAbsent = clavierAbsent
         champ.demande = demande

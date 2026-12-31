@@ -14,6 +14,8 @@ struct Sauvegarde: Codable {
     var dessins: [Dessin]
     /// Absent des sauvegardes antérieures à la version 1.3.
     var modeles: [ModeleAjoute]?
+    /// Absent des sauvegardes antérieures à la version 1.4.
+    var envies: [Envie]?
 
     static let prefixe = "Carnet-sauvegarde-"
     /// Nombre de jours conservés dans le dossier.
@@ -23,6 +25,7 @@ struct Sauvegarde: Codable {
         profils = rangement.lireProfils()
         dessins = []
         modeles = rangement.lireAjouts()
+        envies = rangement.lireEnvies()
         for profil in profils {
             for dessin in rangement.dessins(de: profil) {
                 dessins.append(Dessin(profil: profil.id,
@@ -67,6 +70,9 @@ struct Sauvegarde: Codable {
         let presents = rangement.lireAjouts()
         let manquants = (modeles ?? []).filter { recu in recu.valide && !presents.contains { $0.id == recu.id } }
         if !manquants.isEmpty { try rangement.ecrireAjouts(presents + manquants) }
+        let notees = rangement.lireEnvies()
+        let oubliees = (envies ?? []).filter { recue in !notees.contains { $0.id == recue.id } }
+        if !oubliees.isEmpty { try rangement.ecrireEnvies(notees + oubliees) }
         try rangement.ecrireProfils(tous)
     }
 

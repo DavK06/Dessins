@@ -47,7 +47,10 @@ struct ChoixProfil: View {
                 }
 
                 SauvegardeVue(famille: famille)
-                if !famille.profils.isEmpty { AjoutsVue(famille: famille) }
+                if !famille.profils.isEmpty {
+                    DemandesVue(famille: famille)
+                    AjoutsVue(famille: famille)
+                }
             }
             .foregroundStyle(Couleurs.graphite)
             .frame(maxWidth: 820)

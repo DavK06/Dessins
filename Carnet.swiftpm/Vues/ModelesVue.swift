@@ -6,6 +6,7 @@ struct ModelesVue: View {
     /// Noms des fichiers déjà présents dans le carnet.
     let dejaDessines: Set<String>
     let ouvrir: (ModeleDessin) -> Void
+    let demander: () -> Void
     let quitter: () -> Void
 
     var body: some View {
@@ -14,6 +15,10 @@ struct ModelesVue: View {
                 BoutonOutil(symbole: "xmark", nom: "Revenir à l'accueil", taille: 52, action: quitter)
                 Text("Modèles").font(.manuscrite(34))
                 Spacer(minLength: 0)
+                Button(action: demander) {
+                    Label("Demander un modèle", systemImage: "lightbulb")
+                }
+                .buttonStyle(BoutonSecondaire())
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                 ForEach(ModeleDessin.Theme.allCases) { t in

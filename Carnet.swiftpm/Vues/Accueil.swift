@@ -34,7 +34,7 @@ struct Racine: View {
 
 struct Accueil: View {
     enum Ecran {
-        case accueil, carnet, modeles
+        case accueil, carnet, modeles, envies
         case modele(ModeleDessin)
         case lecon(Lecon)
         case cours(Cours)
@@ -72,7 +72,11 @@ struct Accueil: View {
                       ouvrir: { ecran = .reprise($0) }, quitter: { ecran = .accueil })
         case .modeles:
             ModelesVue(theme: $theme, dejaDessines: dejaDessines,
-                       ouvrir: { ecran = .modele($0) }, quitter: { ecran = .accueil })
+                       ouvrir: { ecran = .modele($0) }, demander: { ecran = .envies },
+                       quitter: { ecran = .accueil })
+        case .envies:
+            EnviesVue(profil: profil, famille: famille,
+                      ouvrir: { ecran = .modele($0) }, quitter: { ecran = .modeles })
         case let .modele(modele):
             FeuilleModele(modele: modele, niveau: profil.niveau,
                           fichier: rangement.fichier(modele.nomFichier, de: profil)) { ecran = .modeles }

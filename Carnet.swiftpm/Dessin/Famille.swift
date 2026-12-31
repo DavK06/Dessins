@@ -11,6 +11,7 @@ final class Famille: ObservableObject {
     @Published private(set) var sauvegardeEnEchec = false
     @Published private(set) var ajouts: [ModeleAjoute]
     @Published private(set) var annonceAjout: String?
+    @Published private(set) var envies: [Envie]
 
     private static let cleDossier = "dossierSauvegarde"
     private var dossier: URL?
@@ -19,6 +20,7 @@ final class Famille: ObservableObject {
     init() {
         profils = rangement.lireProfils()
         ajouts = rangement.lireAjouts()
+        envies = rangement.lireEnvies()
         Ajouts.charger(ajouts)
         if let signet = UserDefaults.standard.data(forKey: Famille.cleDossier) {
             var perime = false
@@ -58,6 +60,8 @@ final class Famille: ObservableObject {
             try rangement.supprimerDossier(de: profil)
             profils.removeAll { $0.id == profil.id }
             try rangement.ecrireProfils(profils)
+            envies.removeAll { $0.profil == profil.id }
+            try rangement.ecrireEnvies(envies)
         } catch {
             erreur = "La suppression n'a pas fonctionné. Réessayez."
         }
@@ -102,6 +106,43 @@ final class Famille: ObservableObject {
         sauvegarder()
     }
 
+    // MARK: Envies
+
+    func noterEnvie(_ sujet: String, niveau: Niveau, par profil: Profil) {
+        let propre = Envie.nettoyer(sujet)
+        guard !propre.isEmpty else { return }
+        let reference = Envie.reference(sauf: envies.map(\.id))
+        let envie = Envie(id: reference, profil: profil.id, sujet: propre, niveau: niveau)
+        remplacerEnvies([envie] + envies)
+    }
+
+    func retirerEnvie(_ envie: Envie) {
+        remplacerEnvies(envies.filter { $0.id != envie.id })
+    }
+
+    func marquerCopiees(_ choix: [Envie]) {
+        var toutes = envies
+        for i in toutes.indices where choix.contains(where: { $0.id == toutes[i].id }) {
+            toutes[i].copiee = true
+        }
+        remplacerEnvies(toutes)
+    }
+
+    /// Les modèles ajoutés qui répondent à cette envie.
+    func reponses(a envie: Envie) -> [ModeleDessin] {
+        ajouts.filter { $0.envie == envie.id }.compactMap { ModeleDessin($0) }
+    }
+
+    private func remplacerEnvies(_ nouvelles: [Envie]) {
+        do {
+            try rangement.ecrireEnvies(nouvelles)
+            envies = nouvelles
+            sauvegarder()
+        } catch {
+            erreur = "L'envie n'a pas pu être enregistrée. Vérifiez l'espace libre de l'iPad."
+        }
+    }
+
     // MARK: Sauvegarde
 
     /// Reprend ce que contient déjà le dossier, puis y sauvegarde tout désormais.
@@ -113,6 +154,7 @@ final class Famille: ObservableObject {
             _ = try Sauvegarde.restaurerDerniere(de: url, dans: rangement)
             profils = rangement.lireProfils()
             ajouts = rangement.lireAjouts()
+            envies = rangement.lireEnvies()
             Ajouts.charger(ajouts)
             try Sauvegarde.ecrire(rangement, dans: url)
             UserDefaults.standard.set(try url.bookmarkData(), forKey: Famille.cleDossier)

@@ -1,7 +1,7 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 1.3 : un profil et un carnet par personne, 25 cours de dessin (4 à 8 par niveau),
+Version 1.4 : un profil et un carnet par personne, 25 cours de dessin (4 à 8 par niveau),
 8 dessins guidés (2 par niveau), une bibliothèque de 110 modèles, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
@@ -55,6 +55,8 @@ Garder des expressions courtes : Swift abandonne la compilation si une expressio
 ## Modèles à la demande
 
 On dessine le modèle dans `Atelier/Paquets.swift`, puis on lance le générateur avec un second argument, `Paquets`. Le fichier `Paquets/Modeles-….json` s'ouvre dans l'application avec « Ajouter des modèles », sur l'écran des profils, sans réinstaller.
+
+Les envies de la famille se notent dans l'application (Modèles, « Demander un modèle »), puis se copient depuis l'écran des profils. Chaque ligne de la demande finit par une référence entre crochets, par exemple `[K7P2M]` : la reporter dans le champ `envie` des modèles qui y répondent, pour que la personne voie « Ton modèle est arrivé ! ». Un modèle par envie, ou plusieurs avec la même référence.
 
 ## Sauvegarde
 

@@ -3,6 +3,7 @@ import SwiftUI
 /// Clavier de secours, affiché si celui de l'iPad ne s'ouvre pas.
 struct ClavierPrenom: View {
     @Binding var texte: String
+    var phrase = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -17,10 +18,10 @@ struct ClavierPrenom: View {
     private func rangee(_ i: Int) -> some View {
         HStack(spacing: 8) {
             ForEach(Saisie.rangees[i], id: \.self) { lettre in
-                touche(lettre, nom: lettre) { texte = Saisie.ajouter(lettre, a: texte) }
+                touche(lettre, nom: lettre) { texte = Saisie.ajouter(lettre, a: texte, phrase: phrase) }
             }
             if i == Saisie.rangees.count - 1 {
-                touche("espace", nom: "Espace") { texte = Saisie.ajouter(" ", a: texte) }
+                touche("espace", nom: "Espace") { texte = Saisie.ajouter(" ", a: texte, phrase: phrase) }
                 touche("⌫", nom: "Effacer la dernière lettre") { texte = String(texte.dropLast()) }
             }
         }

@@ -9,6 +9,8 @@ struct ModeleAjoute: Codable, Equatable, Identifiable {
     var conseil: String?
     var points: String
     var construction: String?
+    /// Référence de l'envie à laquelle ce modèle répond.
+    var envie: String?
 
     /// Contrôlé avant usage : un fichier abîmé ne doit jamais bloquer l'application.
     var valide: Bool {
