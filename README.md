@@ -1,7 +1,11 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Prototype 0.1 : une feuille, des outils adaptés à l'âge et une leçon, « Le chat ».
+Version 0.2 : 12 cours de dessin (3 par niveau), un dessin guidé (« Le chat »),
+une feuille libre et des outils adaptés à l'âge.
+
+Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
+un modèle placé à côté de la feuille, avec comparaison à la demande, puis une création libre.
 
 ## Installer sur l'iPad
 
@@ -29,3 +33,11 @@ Avec Swift installé :
 ```
 swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Verification/main.swift -o /tmp/verif && /tmp/verif
 ```
+
+Avec l'argument `svg`, le programme affiche la planche de toutes les illustrations :
+`/tmp/verif svg > /tmp/planche.svg`.
+
+## Ajouter un cours
+
+Ajouter un `Cours` dans `Modele/Cours.swift`, avec ses dessins dans `Modele/Dessins.swift`,
+puis lancer la vérification ci-dessus.

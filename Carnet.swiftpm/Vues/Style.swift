@@ -44,6 +44,33 @@ struct BoutonSecondaire: ButtonStyle {
     }
 }
 
+/// Titre, consigne et lecture à voix haute, communs aux leçons et aux cours.
+struct Entete: View {
+    let titre: String
+    let consigne: String
+    let quitter: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            BoutonOutil(symbole: "xmark", nom: "Quitter", taille: 52, action: quitter)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(titre).font(.manuscrite(30))
+                Text(consigne)
+                    .font(.title3)
+                    .foregroundStyle(Couleurs.discret)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Place pour deux lignes : la feuille ne change pas de taille quand le texte change.
+                    .frame(minHeight: 52, alignment: .topLeading)
+            }
+            Spacer(minLength: 0)
+            BoutonOutil(symbole: "speaker.wave.2", nom: "Écouter la consigne", taille: 52) {
+                Voix.partagee.lire(consigne)
+            }
+        }
+        .foregroundStyle(Couleurs.graphite)
+    }
+}
+
 /// Dessine une forme de la page logique à la taille de la vue.
 struct TraceForme: Shape {
     let forme: Forme

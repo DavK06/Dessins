@@ -42,8 +42,8 @@ struct Lecon {
                   consigne: "Deux yeux au milieu de la tête, un petit nez en triangle, puis la bouche.",
                   formes: [.rond(450, 215, 14, 20), .rond(550, 215, 14, 20),
                            .trait((485, 252), (515, 252), (500, 270), (485, 252)),
-                           courbe((500, 270), (498, 296), (466, 298), (458, 280)),
-                           courbe((500, 270), (502, 296), (534, 298), (542, 280))]),
+                           .arrondi((500, 270), (498, 296), (466, 298), (458, 280)),
+                           .arrondi((500, 270), (502, 296), (534, 298), (542, 280))]),
             Etape(id: 4, titre: "Les moustaches",
                   consigne: "Trois traits rapides de chaque côté. Lève le crayon en fin de geste.",
                   formes: [.trait((430, 255), (320, 235)), .trait((430, 268), (315, 270)), .trait((432, 281), (325, 305)),
@@ -51,16 +51,10 @@ struct Lecon {
             Etape(id: 5, titre: "Les pattes et la queue",
                   consigne: "Deux petits ronds aplatis en bas, puis une longue queue qui s'enroule.",
                   formes: [.rond(445, 675, 50, 28), .rond(555, 675, 50, 28),
-                           courbe((636, 585), (790, 620), (810, 440), (705, 430))]),
+                           .arrondi((636, 585), (790, 620), (810, 440), (705, 430))]),
             Etape(id: 6, titre: "À toi de jouer",
                   consigne: "Repasse les traits que tu veux garder, puis invente : des rayures, des couleurs, un collier…",
                   formes: [])
         ]
     )
-
-    private static func courbe(_ a: (CGFloat, CGFloat), _ b: (CGFloat, CGFloat),
-                               _ c: (CGFloat, CGFloat), _ d: (CGFloat, CGFloat)) -> Forme {
-        .courbe(CGPoint(x: a.0, y: a.1), CGPoint(x: b.0, y: b.1),
-                CGPoint(x: c.0, y: c.1), CGPoint(x: d.0, y: d.1))
-    }
 }

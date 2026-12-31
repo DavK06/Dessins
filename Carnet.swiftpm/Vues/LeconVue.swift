@@ -29,7 +29,7 @@ struct LeconVue: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            entete
+            Entete(titre: titre, consigne: consigne, quitter: quitter)
             contenu.frame(maxWidth: .infinity, maxHeight: .infinity)
             navigation
         }
@@ -71,24 +71,6 @@ struct LeconVue: View {
     }
 
     // MARK: Zones de l'écran
-
-    private var entete: some View {
-        HStack(alignment: .top, spacing: 16) {
-            BoutonOutil(symbole: "xmark", nom: "Quitter la leçon", taille: 52, action: quitter)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(titre).font(.manuscrite(30))
-                Text(consigne)
-                    .font(.title3)
-                    .foregroundStyle(Couleurs.discret)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            BoutonOutil(symbole: "speaker.wave.2", nom: "Écouter la consigne", taille: 52) {
-                Voix.partagee.lire(consigne)
-            }
-        }
-        .foregroundStyle(Couleurs.graphite)
-    }
 
     @ViewBuilder
     private var contenu: some View {

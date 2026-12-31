@@ -60,6 +60,9 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         }
     }
 
+    /// Zone occupée par le dessin, dans la page logique.
+    var cadreDessin: CGRect { canvas.drawing.bounds }
+
     /// Image de la page entière sur fond papier.
     func image() -> UIImage {
         let cadre = CGRect(origin: .zero, size: Page.taille)
