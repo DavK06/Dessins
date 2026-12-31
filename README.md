@@ -1,7 +1,7 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.3.1 : un profil et un carnet par personne, 12 cours de dessin (3 par niveau),
+Version 0.3.2 : un profil et un carnet par personne, 12 cours de dessin (3 par niveau),
 4 dessins guidés, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après

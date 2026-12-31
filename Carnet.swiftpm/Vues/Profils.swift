@@ -96,6 +96,7 @@ struct FormulaireProfil: View {
 
     @Environment(\.dismiss) private var fermer
     @State private var suppression = false
+    @State private var clavierSecours = false
     @State private var prenomSaisi = ""
 
     private var prenom: String { profil.prenom.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -116,6 +117,16 @@ struct FormulaireProfil: View {
 
     @ViewBuilder
     private var formulaire: some View {
+        // En haut de l'écran, pour que le clavier ne cache pas les boutons.
+        HStack(spacing: 14) {
+            Button("Annuler") { fermer() }.buttonStyle(BoutonSecondaire())
+            Spacer(minLength: 0)
+            Button("Enregistrer", action: valider)
+                .buttonStyle(BoutonPrincipal())
+                .disabled(prenom.isEmpty)
+                .opacity(prenom.isEmpty ? 0.4 : 1)
+        }
+
         Text(original == nil ? "Nouveau profil" : "Modifier le profil").font(.manuscrite(34))
 
         champ($profil.prenom)
@@ -133,15 +144,6 @@ struct FormulaireProfil: View {
             ForEach(Profil.couleurs.indices, id: \.self) { i in
                 boutonCouleur(i)
             }
-        }
-
-        HStack(spacing: 14) {
-            Button("Annuler") { fermer() }.buttonStyle(BoutonSecondaire())
-            Spacer(minLength: 0)
-            Button("Enregistrer", action: valider)
-                .buttonStyle(BoutonPrincipal())
-                .disabled(prenom.isEmpty)
-                .opacity(prenom.isEmpty ? 0.4 : 1)
         }
 
         if original != nil {
@@ -172,11 +174,16 @@ struct FormulaireProfil: View {
 
     @ViewBuilder
     private func champ(_ texte: Binding<String>) -> some View {
-        TextField("Prénom", text: texte)
-            .font(.title)
-            .padding(16)
+        ChampPrenom(texte: texte)
+            .frame(height: 44)
+            .padding(12)
             .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 14))
-        ClavierPrenom(texte: texte)
+        if clavierSecours {
+            ClavierPrenom(texte: texte)
+        } else {
+            Button("Le clavier ne s'ouvre pas ?") { clavierSecours = true }
+                .foregroundStyle(Couleurs.discret)
+        }
     }
 
     private var prenomConfirme: Bool {
@@ -201,7 +208,7 @@ struct FormulaireProfil: View {
     }
 
     private func valider() {
-        profil.prenom = prenom
+        profil.prenom = String(prenom.prefix(Saisie.longueurMax))
         famille.enregistrer(profil)
         fermer()
     }
