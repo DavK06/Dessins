@@ -65,7 +65,9 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("cheval", "Le cheval", .animaux, .grands, Galerie.cheval),
         ModeleDessin("loup", "Le loup", .animaux, .grands, Galerie.loup),
         ModeleDessin("lion", "Le lion", .animaux, .adultes, Galerie.lion),
-        ModeleDessin("nautile", "Le nautile", .animaux, .adultes, Galerie.nautile)
+        ModeleDessin("nautile", "Le nautile", .animaux, .adultes, Galerie.nautile),
+        ModeleDessin("monarque", "Le papillon monarque", .animaux, .grands, Galerie.monarque),
+        ModeleDessin("grand-duc", "Le hibou grand-duc", .animaux, .adultes, Galerie.grandDuc)
     ]
 
     private static let personnages: [ModeleDessin] = [
@@ -76,7 +78,7 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("pirate", "Le pirate", .personnages, .petits, Galerie.pirate),
         ModeleDessin("monstre", "Le monstre gentil", .personnages, .petits, Galerie.monstre),
         ModeleDessin("manga", "Le visage manga", .personnages, .enfants, Galerie.manga),
-        ModeleDessin("coureur", "Le coureur", .personnages, .enfants, Dessins.coureur(mouvement: true)),
+        ModeleDessin("coureur", "Le coureur", .personnages, .petits, Dessins.coureur(mouvement: true)),
         ModeleDessin("visage", "Le visage de face", .personnages, .enfants, Dessins.visage()),
         ModeleDessin("oeil", "L'œil", .personnages, .grands, Galerie.oeil),
         ModeleDessin("bouche", "La bouche", .personnages, .grands, Galerie.bouche),
@@ -85,7 +87,9 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("astronaute", "L'astronaute", .personnages, .grands, Galerie.astronaute),
         ModeleDessin("dragon", "Le dragon", .personnages, .grands, Galerie.dragon),
         ModeleDessin("main", "La main", .personnages, .adultes, Galerie.main),
-        ModeleDessin("crane", "Le crâne", .personnages, .adultes, Galerie.crane)
+        ModeleDessin("crane", "Le crâne", .personnages, .adultes, Galerie.crane),
+        ModeleDessin("mannequin", "Le mannequin articulé", .personnages, .grands, Galerie.mannequin),
+        ModeleDessin("portrait-ombre", "Le portrait ombré", .personnages, .adultes, Galerie.portraitOmbre)
     ]
 
     private static let nature: [ModeleDessin] = [
@@ -98,11 +102,14 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("tulipe", "La tulipe", .nature, .petits, Galerie.tulipe),
         ModeleDessin("volcan", "Le volcan", .nature, .petits, Galerie.volcan),
         ModeleDessin("ile", "L'île au palmier", .nature, .enfants, Galerie.ile),
-        ModeleDessin("feuille", "La feuille", .nature, .enfants, Galerie.feuille),
+        ModeleDessin("feuille", "La feuille", .nature, .petits, Galerie.feuille),
         ModeleDessin("montagne", "La montagne et le lac", .nature, .enfants, guide(.montagne)),
         ModeleDessin("paysage", "L'arbre et la montagne", .nature, .enfants, Dessins.paysageCompose),
         ModeleDessin("rose", "La rose", .nature, .grands, Galerie.rose),
-        ModeleDessin("tournesol", "Le tournesol", .nature, .adultes, Galerie.tournesol)
+        ModeleDessin("tournesol", "Le tournesol", .nature, .adultes, Galerie.tournesol),
+        ModeleDessin("plume", "La plume", .nature, .adultes, Galerie.plume),
+        ModeleDessin("pomme-de-pin", "La pomme de pin", .nature, .adultes, Galerie.pommeDePin),
+        ModeleDessin("arbre", "L'arbre en hiver", .nature, .adultes, Galerie.arbre)
     ]
 
     private static let objets: [ModeleDessin] = [
@@ -117,13 +124,19 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("phare", "Le phare", .objets, .enfants, Galerie.phare),
         ModeleDessin("velo", "Le vélo", .objets, .enfants, Galerie.velo),
         ModeleDessin("boule", "La boule ombrée", .objets, .enfants, Dessins.boule(lumiereAGauche: true, hachuree: true)),
-        ModeleDessin("tasse", "La tasse", .objets, .enfants, guide(.tasse)),
+        ModeleDessin("tasse", "La tasse", .objets, .petits, guide(.tasse)),
         ModeleDessin("livre", "Le livre ouvert", .objets, .enfants, Galerie.livre),
         ModeleDessin("nature-morte", "Vase et fruits", .objets, .grands, Galerie.natureMorte),
         ModeleDessin("rue", "La rue en perspective", .objets, .grands, Galerie.rue),
         ModeleDessin("galion", "Le galion", .objets, .enfants, Galerie.galion),
         ModeleDessin("immeubles", "Les immeubles", .objets, .grands, Galerie.immeubles),
         ModeleDessin("verre", "Le verre à pied", .objets, .adultes, Galerie.verre),
-        ModeleDessin("rosace", "La rosace", .objets, .adultes, Galerie.rosace)
+        ModeleDessin("rosace", "La rosace", .objets, .adultes, Galerie.rosace),
+        ModeleDessin("montgolfiere", "La montgolfière", .objets, .grands, Galerie.montgolfiere),
+        ModeleDessin("moulin", "Le moulin à vent", .objets, .grands, Galerie.moulin),
+        ModeleDessin("solides", "Les quatre solides", .objets, .grands, Galerie.solides),
+        ModeleDessin("violon", "Le violon", .objets, .adultes, Galerie.violon),
+        ModeleDessin("nef", "La nef gothique", .objets, .adultes, Galerie.nef),
+        ModeleDessin("horlogerie", "Les rouages", .objets, .adultes, Galerie.horlogerie)
     ]
 }

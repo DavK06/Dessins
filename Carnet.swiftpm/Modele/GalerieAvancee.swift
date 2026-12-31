@@ -79,7 +79,7 @@ extension Galerie {
         CGPoint(x: x + r * cos(a), y: y + r * sin(a))
     }
 
-    private static func contient(_ forme: Forme, _ q: CGPoint) -> Bool {
+    static func contient(_ forme: Forme, _ q: CGPoint) -> Bool {
         let p = forme.points
         var dedans = false
         for (a, b) in zip(p, Array(p.dropFirst()) + [p[0]]) where (a.y <= q.y) != (b.y <= q.y) {
