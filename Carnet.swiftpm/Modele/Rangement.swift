@@ -98,7 +98,7 @@ struct Rangement {
     static func titre(_ nom: String) -> String {
         let base = nom.components(separatedBy: "--")[0]
         if let lecon = Lecon.toutes.first(where: { $0.id == base }) { return lecon.titre }
-        if let modele = ModeleDessin.tous.first(where: { $0.nomFichier == base }) { return modele.titre }
+        if let modele = (ModeleDessin.tous + Ajouts.modeles).first(where: { $0.nomFichier == base }) { return modele.titre }
         for cours in Cours.tous {
             for (numero, page) in cours.pages.enumerated() where cours.nomDessin(numero) == base {
                 return page.titre + " · " + cours.titre

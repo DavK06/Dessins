@@ -262,6 +262,42 @@ do {
     try Data("abîmé".utf8).write(to: try Sauvegarde.fichiers(dans: dossier)[0])
     verifier("dernière sauvegarde abîmée : on prend la précédente", try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve))
 
+    // Modèles ajoutés
+    let bon = ModeleAjoute(id: "essai", titre: "L'essai", theme: "animaux", niveau: "grands", conseil: "Regarde.",
+                           points: "t 400 400 2000 400 2000 2000", construction: "a 400 400 2000 2000")
+    func paquet(_ m: [ModeleAjoute], version: Int = 1) throws -> Data { try JSONEncoder().encode(PaquetModeles(version: version, modeles: m)) }
+    func refus(_ d: Data) -> PaquetModeles.Erreur? { do { _ = try PaquetModeles.lire(d); return nil } catch { return error as? PaquetModeles.Erreur } }
+    verifier("fichier de modèles : lu", try PaquetModeles.lire(paquet([bon])) == [bon])
+    verifier("autre fichier, sauvegarde ou texte : refusé", try refus(Data("bonjour".utf8)) == .autreFichier
+             && refus(Data(contentsOf: Sauvegarde.fichiers(dans: dossier)[1])) == .autreFichier)
+    verifier("fichier plus récent que l'application : signalé", try refus(paquet([bon], version: 2)) == .tropRecent)
+    var mauvais: [ModeleAjoute] = []
+    for change in [{ $0.points = "t 99999999999999999999999 4" }, { $0.points = "t 40000 40 80 80" }, { $0.points = "" }, { $0.id = "../profils" }, { $0.id = "a--b" },
+                   { $0.theme = "inconnu" }, { $0.niveau = "bebe" }, { $0.titre = "" }, { $0.construction = "t 9999 -900" }] as [(inout ModeleAjoute) -> Void] { var m = bon; change(&m); mauvais.append(m) }
+    verifier("modèle abîmé ou dangereux : refusé en entier", try mauvais.allSatisfy { try refus(paquet([bon, $0])) == .abime })
+    var corrige = bon
+    corrige.titre = "L'essai corrigé"
+    let reunis = Ajouts.reunir([bon], [corrige])
+    verifier("même modèle reçu deux fois : remplacé, pas doublé", reunis == [corrige])
+    try rangement.ecrireAjouts(reunis)
+    Ajouts.charger(rangement.lireAjouts())
+    let ajoute = ModeleDessin.pour(.animaux).last!
+    verifier("modèle ajouté : dans la bibliothèque, avec conseil et construction", ajoute.titre == "L'essai corrigé" && ajoute.conseil == "Regarde."
+             && ajoute.construction != nil && !ajoute.illustration.traces.isEmpty)
+    verifier("dessin d'un modèle ajouté : titré dans le carnet", Rangement.titre(ajoute.nomFichier) == "L'essai corrigé")
+    let autreDossier = racine.appendingPathComponent("Fichiers2"), autre = Rangement(racine: racine.appendingPathComponent("autre"))
+    for d in [autreDossier, autre.racine] { try gestionnaire.createDirectory(at: d, withIntermediateDirectories: true) }
+    try Sauvegarde.ecrire(rangement, dans: autreDossier)
+    for _ in 0..<2 { _ = try Sauvegarde.restaurerDerniere(de: autreDossier, dans: autre) }
+    verifier("modèles ajoutés : retrouvés après une mise à jour", autre.lireAjouts() == [corrige])
+    var vieille = try JSONSerialization.jsonObject(with: Data(contentsOf: Sauvegarde.fichiers(dans: autreDossier)[0])) as! [String: Any]
+    vieille["modeles"] = nil
+    let relue = try JSONDecoder().decode(Sauvegarde.self, from: JSONSerialization.data(withJSONObject: vieille))
+    verifier("sauvegarde d'une ancienne version : toujours lisible", relue.modeles == nil && !relue.profils.isEmpty)
+    Ajouts.charger([])
+    let envoye = URL(fileURLWithPath: "Paquets/Modeles-1-axolotl-et-carpe.json")
+    verifier("fichier envoyé : accepté par l'application", try PaquetModeles.lire(Data(contentsOf: envoye)).count == 2)
+
     try Data("y".utf8).write(to: racine.appendingPathComponent("profils.json"))
     let relus = rangement.lireProfils()
     let restants = try gestionnaire.contentsOfDirectory(atPath: racine.path)

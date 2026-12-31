@@ -31,11 +31,22 @@ struct ModeleDessin: Identifiable {
         fabrique = traces
     }
 
+    /// Conseil et construction fournis avec un modèle ajouté.
+    private(set) var ajout: ModeleAjoute?
+
+    /// Préfixe à part : un modèle ajouté ne remplace jamais un modèle de l'application.
+    init?(_ ajoute: ModeleAjoute) {
+        guard let theme = Theme(rawValue: ajoute.theme), let niveau = Niveau(rawValue: ajoute.niveau) else { return nil }
+        let traces = Croquis.lire(ajoute.points)
+        self.init("ajout-" + ajoute.id, ajoute.titre, theme, niveau, traces)
+        ajout = ajoute
+    }
+
     var illustration: Illustration { Illustration(titre, fabrique()) }
 
     var nomFichier: String { "modele-" + id }
 
-    static func pour(_ theme: Theme) -> [ModeleDessin] { tous.filter { $0.theme == theme } }
+    static func pour(_ theme: Theme) -> [ModeleDessin] { (tous + Ajouts.modeles).filter { $0.theme == theme } }
     static let tous: [ModeleDessin] = [animaux, personnages, manga, nature, objets, contemporain].flatMap { $0 }
 
     private static func guide(_ lecon: Lecon) -> [Trace] { lecon.apercu.traces }

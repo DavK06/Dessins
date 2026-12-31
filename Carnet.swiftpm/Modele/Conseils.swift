@@ -3,7 +3,7 @@ import Foundation
 /// Conseils techniques et tracés de construction des modèles.
 extension ModeleDessin {
     var conseil: String {
-        if let precis = ModeleDessin.conseils[id] ?? Croquis.conseil(id) { return precis }
+        if let precis = ajout?.conseil ?? ModeleDessin.conseils[id] ?? Croquis.conseil(id) { return precis }
         switch niveau {
         case .petits: return "Regarde bien les formes. Commence par la plus grande !"
         case .enfants: return "Trace d'abord les grandes formes sans appuyer. Vérifie leur taille, puis ajoute les détails."
@@ -47,7 +47,8 @@ extension ModeleDessin {
 
     /// Le modèle en gris très clair, avec ses lignes de construction. `nil` s'il n'y en a pas.
     var construction: Illustration? {
-        guard let lignes = tracesConstruction ?? Croquis.construction(id) else { return nil }
+        let ajoutee = ajout?.construction.map { Croquis.lire($0) }
+        guard let lignes = ajoutee ?? tracesConstruction ?? Croquis.construction(id) else { return nil }
         let base = illustration.traces.filter { !$0.encre.estSurface && $0.encre != .hachure }
         return Illustration(titre + ", construction",
                             base.map { Trace(forme: $0.forme, encre: .fantome) } + lignes)

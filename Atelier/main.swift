@@ -76,3 +76,11 @@ for (cours, noms) in DessinsCours.fichiers {
     let url = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("PointsCours-\(cours).swift")
     try (fichier + "}\n").write(to: url, atomically: true, encoding: .utf8)
 }
+
+// Fichiers de modèles envoyés à part, rangés dans Paquets/.
+if CommandLine.arguments.count > 2 {
+    let codeur = JSONEncoder()
+    codeur.outputFormatting = [.sortedKeys]
+    let url = URL(fileURLWithPath: CommandLine.arguments[2]).appendingPathComponent("Modeles-1-axolotl-et-carpe.json")
+    try codeur.encode(PaquetModeles(modeles: Demandes.premier)).write(to: url, options: .atomic)
+}

@@ -9,6 +9,8 @@ final class Famille: ObservableObject {
     @Published private(set) var nomDossier: String?
     @Published private(set) var derniereSauvegarde: Date?
     @Published private(set) var sauvegardeEnEchec = false
+    @Published private(set) var ajouts: [ModeleAjoute]
+    @Published private(set) var annonceAjout: String?
 
     private static let cleDossier = "dossierSauvegarde"
     private var dossier: URL?
@@ -16,6 +18,8 @@ final class Famille: ObservableObject {
 
     init() {
         profils = rangement.lireProfils()
+        ajouts = rangement.lireAjouts()
+        Ajouts.charger(ajouts)
         if let signet = UserDefaults.standard.data(forKey: Famille.cleDossier) {
             var perime = false
             dossier = try? URL(resolvingBookmarkData: signet, bookmarkDataIsStale: &perime)
@@ -60,6 +64,44 @@ final class Famille: ObservableObject {
         sauvegarder()
     }
 
+    // MARK: Modèles ajoutés
+
+    func ajouterModeles(_ url: URL) {
+        let acces = url.startAccessingSecurityScopedResource()
+        defer { if acces { url.stopAccessingSecurityScopedResource() } }
+        annonceAjout = nil
+        do {
+            let nouveaux = try PaquetModeles.lire(Data(contentsOf: url))
+            try remplacerAjouts(Ajouts.reunir(ajouts, nouveaux))
+            let titres = nouveaux.map(\.titre).joined(separator: ", ")
+            annonceAjout = "C'est ajouté : \(titres). À retrouver dans Modèles."
+        } catch PaquetModeles.Erreur.autreFichier {
+            erreur = "Ce fichier ne contient pas de modèles Carnet. Son nom commence d'habitude par « Modeles »."
+        } catch PaquetModeles.Erreur.tropRecent {
+            erreur = "Ce fichier demande une version plus récente de Carnet."
+        } catch PaquetModeles.Erreur.abime {
+            erreur = "Ce fichier est abîmé. Rien n'a été ajouté : téléchargez-le de nouveau."
+        } catch {
+            erreur = "Le fichier n'a pas pu être lu. Réessayez."
+        }
+    }
+
+    func retirerModele(_ modele: ModeleAjoute) {
+        annonceAjout = nil
+        do {
+            try remplacerAjouts(ajouts.filter { $0.id != modele.id })
+        } catch {
+            erreur = "Le modèle n'a pas pu être retiré. Réessayez."
+        }
+    }
+
+    private func remplacerAjouts(_ nouveaux: [ModeleAjoute]) throws {
+        try rangement.ecrireAjouts(nouveaux)
+        ajouts = nouveaux
+        Ajouts.charger(nouveaux)
+        sauvegarder()
+    }
+
     // MARK: Sauvegarde
 
     /// Reprend ce que contient déjà le dossier, puis y sauvegarde tout désormais.
@@ -70,6 +112,8 @@ final class Famille: ObservableObject {
         do {
             _ = try Sauvegarde.restaurerDerniere(de: url, dans: rangement)
             profils = rangement.lireProfils()
+            ajouts = rangement.lireAjouts()
+            Ajouts.charger(ajouts)
             try Sauvegarde.ecrire(rangement, dans: url)
             UserDefaults.standard.set(try url.bookmarkData(), forKey: Famille.cleDossier)
             dossier = url
