@@ -37,7 +37,7 @@ enum Outil: String, CaseIterable, Identifiable {
     var utiliseCouleur: Bool { self != .gomme && self != .lasso }
 }
 
-enum Niveau: String, CaseIterable, Identifiable {
+enum Niveau: String, Codable, CaseIterable, Identifiable {
     case petits, enfants, grands, adultes
 
     var id: String { rawValue }

@@ -3,6 +3,8 @@ import SwiftUI
 struct CoursVue: View {
     let cours: Cours
     let niveau: Niveau
+    /// Donne l'emplacement où garder un dessin.
+    let fichier: (String) -> URL
     /// Reçoit `true` quand le cours a été suivi jusqu'au bout.
     let quitter: (Bool) -> Void
 
@@ -47,15 +49,15 @@ struct CoursVue: View {
                 remarque = i == bonne ? explication : "Pas tout à fait. Regarde encore et essaie une autre image."
             }
         case let .observation(modele, aVerifier):
-            PageDessin(nom: nomDessin, niveau: niveau, modele: modele, idees: [],
+            PageDessin(fichier: emplacement, niveau: niveau, modele: modele, idees: [],
                        aVerifier: aVerifier, remarque: $remarque)
         case let .creation(idees):
-            PageDessin(nom: nomDessin, niveau: niveau, modele: nil, idees: idees,
+            PageDessin(fichier: emplacement, niveau: niveau, modele: nil, idees: idees,
                        aVerifier: "", remarque: $remarque)
         }
     }
 
-    private var nomDessin: String { "cours-\(cours.id)-\(numero)" }
+    private var emplacement: URL { fichier(cours.nomDessin(numero)) }
 
     private var navigation: some View {
         HStack(spacing: 14) {
@@ -139,7 +141,7 @@ struct PageDessin: View {
     @State private var comparaison: Illustration?
     @State private var idee = -1
 
-    init(nom: String, niveau: Niveau, modele: Illustration?, idees: [String],
+    init(fichier: URL, niveau: Niveau, modele: Illustration?, idees: [String],
          aVerifier: String, remarque: Binding<String?>) {
         self.niveau = niveau
         self.modele = modele
@@ -147,7 +149,7 @@ struct PageDessin: View {
         self.aVerifier = aVerifier
         _remarque = remarque
         _palette = StateObject(wrappedValue: Palette(niveau: niveau))
-        _feuille = StateObject(wrappedValue: ControleurFeuille(nom: nom))
+        _feuille = StateObject(wrappedValue: ControleurFeuille(fichier: fichier))
     }
 
     var body: some View {

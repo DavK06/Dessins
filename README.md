@@ -1,8 +1,8 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.2 : 12 cours de dessin (3 par niveau), un dessin guidé (« Le chat »),
-une feuille libre et des outils adaptés à l'âge.
+Version 0.3 : un profil et un carnet par personne, 12 cours de dessin (3 par niveau),
+4 dessins guidés, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
 un modèle placé à côté de la feuille, avec comparaison à la demande, puis une création libre.
@@ -21,7 +21,7 @@ Avant d'importer une nouvelle version, copier les dessins importants avec
 
 ## Organisation
 
-- `Carnet.swiftpm/Modele` : leçons, niveaux et évaluation des tracés, sans dépendance à l'interface
+- `Carnet.swiftpm/Modele` : cours, leçons, rangement des dessins et évaluation des tracés, sans dépendance à l'interface
 - `Carnet.swiftpm/Dessin` : feuille PencilKit, outils, enregistrement, voix
 - `Carnet.swiftpm/Vues` : écrans SwiftUI
 - `Verification` : contrôle de la logique, sans iPad
@@ -37,7 +37,9 @@ swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Verification/main.swift -o
 Avec l'argument `svg`, le programme affiche la planche de toutes les illustrations :
 `/tmp/verif svg > /tmp/planche.svg`.
 
-## Ajouter un cours
+## Ajouter un cours ou un dessin guidé
 
 Ajouter un `Cours` dans `Modele/Cours.swift`, avec ses dessins dans `Modele/Dessins.swift`,
 puis lancer la vérification ci-dessus.
+
+Un dessin guidé est une `Lecon` dans `Modele/LeconsGuidees.swift`, à ajouter à `Lecon.toutes`.

@@ -7,8 +7,9 @@ struct Etape: Identifiable {
     let formes: [Forme]
 }
 
-struct Lecon {
+struct Lecon: Identifiable {
     let id: String
+    let niveau: Niveau
     let titre: String
     let sousTitre: String
     let observation: String
@@ -16,8 +17,15 @@ struct Lecon {
     let ronds: [Forme]
     let etapes: [Etape]
 
+    var apercu: Illustration {
+        Illustration(titre, etapes.flatMap(\.formes).map { Trace(forme: $0, encre: .trait) })
+    }
+
+    static let toutes = [poisson, chat, portrait, tasse]
+
     static let chat = Lecon(
         id: "chat",
+        niveau: .enfants,
         titre: "Le chat",
         sousTitre: "Un animal construit avec des ronds",
         observation: "Regarde : un rond se dessine d'un seul geste, avec tout le bras. On part d'en haut et on revient au point de départ.",

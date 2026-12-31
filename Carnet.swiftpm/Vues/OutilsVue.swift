@@ -111,6 +111,9 @@ struct BarreOutils: View {
             Menu {
                 Toggle("Dessiner au doigt", isOn: $dessinerAuDoigt)
                 Toggle("Outils à droite (gaucher)", isOn: $gaucher)
+                Button("Garder et recommencer", systemImage: "square.on.square") {
+                    controleur.garderEtRecommencer()
+                }
                 Button("Effacer la feuille", systemImage: "trash", role: .destructive) {
                     confirmerEffacement = true
                 }

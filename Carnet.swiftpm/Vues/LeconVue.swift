@@ -15,16 +15,16 @@ struct LeconVue: View {
     @State private var rondsReussis: Set<Int> = []
     @StateObject private var paletteExercice: Palette
     @StateObject private var palette: Palette
-    @StateObject private var feuilleExercice = ControleurFeuille(nom: nil)
+    @StateObject private var feuilleExercice = ControleurFeuille(fichier: nil)
     @StateObject private var feuille: ControleurFeuille
 
-    init(lecon: Lecon, niveau: Niveau, quitter: @escaping () -> Void) {
+    init(lecon: Lecon, niveau: Niveau, fichier: URL, quitter: @escaping () -> Void) {
         self.lecon = lecon
         self.niveau = niveau
         self.quitter = quitter
         _paletteExercice = StateObject(wrappedValue: Palette(niveau: niveau))
         _palette = StateObject(wrappedValue: Palette(niveau: niveau))
-        _feuille = StateObject(wrappedValue: ControleurFeuille(nom: lecon.id))
+        _feuille = StateObject(wrappedValue: ControleurFeuille(fichier: fichier))
     }
 
     var body: some View {
@@ -53,7 +53,7 @@ struct LeconVue: View {
         case .observer: return "Observe"
         case .exercer: return "Exerce-toi"
         case .dessiner: return "\(etape + 1). \(lecon.etapes[etape].titre)"
-        case .garder: return "Ton chat est prêt !"
+        case .garder: return "\(lecon.titre) : c'est fini !"
         }
     }
 
@@ -62,7 +62,7 @@ struct LeconVue: View {
         case .observer: return lecon.observation
         case .exercer: return bilan?.message ?? lecon.exercice
         case .dessiner: return lecon.etapes[etape].consigne
-        case .garder: return "Il est rangé dans ton carnet. Chaque chat est différent, et c'est très bien comme ça."
+        case .garder: return "Ton dessin est rangé dans ton carnet. Il ne ressemble à aucun autre, et c'est très bien comme ça."
         }
     }
 
@@ -162,7 +162,7 @@ struct LeconVue: View {
     private var libelleSuivant: String {
         switch moment {
         case .observer: return "J'essaie"
-        case .exercer: return "Dessiner le chat"
+        case .exercer: return "Passer au dessin"
         case .dessiner: return etape == lecon.etapes.count - 1 ? "J'ai fini" : "Étape suivante"
         case .garder: return "Terminer"
         }

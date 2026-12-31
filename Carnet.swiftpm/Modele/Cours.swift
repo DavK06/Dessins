@@ -24,6 +24,9 @@ struct Cours: Identifiable {
     let sousTitre: String
     let pages: [PageCours]
 
+    /// Nom du fichier où est gardé le dessin d'une page.
+    func nomDessin(_ numero: Int) -> String { "cours-\(id)-\(numero)" }
+
     var couverture: Illustration? {
         for page in pages {
             if case let .observation(modele, _) = page.genre { return modele }

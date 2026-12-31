@@ -1,78 +1,161 @@
 import SwiftUI
 
-struct Accueil: View {
-    enum Ecran { case accueil, lecon, libre, cours(Cours) }
+struct Racine: View {
+    @StateObject private var famille = Famille()
+    @State private var actif: String?
 
-    @AppStorage("niveau") private var niveau = Niveau.enfants
-    /// Identifiants des cours terminés, séparés par des virgules.
-    @AppStorage("coursTermines") private var coursTermines = ""
+    var body: some View {
+        Group {
+            if let profil = famille.profils.first(where: { $0.id == actif }) {
+                Accueil(profil: profil, famille: famille) { actif = nil }
+                    .id(profil.id)
+            } else {
+                ChoixProfil(famille: famille) { actif = $0.id }
+            }
+        }
+        .alert("Un problème est survenu", isPresented: erreurVisible) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(famille.erreur ?? "")
+        }
+    }
+
+    private var erreurVisible: Binding<Bool> {
+        Binding(get: { famille.erreur != nil }, set: { if !$0 { famille.erreur = nil } })
+    }
+}
+
+struct Accueil: View {
+    enum Ecran {
+        case accueil, carnet
+        case lecon(Lecon)
+        case cours(Cours)
+        case libre(URL)
+        case reprise(DessinGarde)
+    }
+
+    let profil: Profil
+    let famille: Famille
+    let changer: () -> Void
+
     @State private var ecran = Ecran.accueil
+    /// Niveau des cours affichés : conseillé par le profil, jamais imposé.
+    @State private var niveauAffiche: Niveau
+
+    init(profil: Profil, famille: Famille, changer: @escaping () -> Void) {
+        self.profil = profil
+        self.famille = famille
+        self.changer = changer
+        _niveauAffiche = State(initialValue: profil.niveau)
+    }
+
+    private var rangement: Rangement { famille.rangement }
 
     var body: some View {
         switch ecran {
-        case .accueil: menu
-        case .lecon: LeconVue(lecon: .chat, niveau: niveau) { ecran = .accueil }
+        case .accueil:
+            menu
+        case .carnet:
+            CarnetVue(profil: profil, rangement: rangement,
+                      ouvrir: { ecran = .reprise($0) }, quitter: { ecran = .accueil })
+        case let .lecon(lecon):
+            LeconVue(lecon: lecon, niveau: profil.niveau,
+                     fichier: rangement.fichier(lecon.id, de: profil)) { ecran = .accueil }
         case let .cours(cours):
-            CoursVue(cours: cours, niveau: niveau) { termine in
-                if termine && !estTermine(cours) { coursTermines += cours.id + "," }
+            CoursVue(cours: cours, niveau: profil.niveau,
+                     fichier: { rangement.fichier($0, de: profil) }) { termine in
+                if termine { famille.terminer(cours, par: profil.id) }
                 ecran = .accueil
             }
-        case .libre: FeuilleLibre(niveau: niveau) { ecran = .accueil }
+        case let .libre(url):
+            FeuilleSeule(titre: "Feuille libre", niveau: profil.niveau, fichier: url) { ecran = .accueil }
+        case let .reprise(dessin):
+            FeuilleSeule(titre: dessin.titre, niveau: profil.niveau, fichier: dessin.fichier) { ecran = .carnet }
         }
     }
 
     private var menu: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Carnet").font(.manuscrite(64, .largeTitle))
-                    Text("Qui dessine aujourd'hui ?")
-                        .font(.title2)
-                        .foregroundStyle(Couleurs.discret)
-                }
-
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
-                    ForEach(Niveau.allCases) { n in
-                        Button { niveau = n } label: {
-                            Text(n.nom)
-                                .font(.title3.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 64)
-                                .foregroundStyle(niveau == n ? Color.white : Couleurs.graphite)
-                                .background(niveau == n ? Couleurs.terracotta : Couleurs.papier,
-                                            in: RoundedRectangle(cornerRadius: 16))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(niveau == n ? .isSelected : [])
-                    }
-                }
-
-                titreSection("Cours", "Comprendre, observer, puis dessiner sans modèle à repasser")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
-                    ForEach(Cours.pour(niveau)) { cours in
-                        Button { ecran = .cours(cours) } label: { carteCours(cours) }
-                            .buttonStyle(.plain)
-                    }
-                }
-
-                titreSection("Dessin guidé", "Suivre un modèle, étape par étape")
-                Button { ecran = .lecon } label: { carteLecon }
-                    .buttonStyle(.plain)
-
-                Button { ecran = .libre } label: {
-                    Label("Feuille libre", systemImage: "scribble")
-                }
-                .buttonStyle(BoutonSecondaire())
+            VStack(alignment: .leading, spacing: 28) {
+                bandeau
+                raccourcis
+                choixNiveau
+                sectionCours
+                sectionGuidee
             }
             .foregroundStyle(Couleurs.graphite)
-            .frame(maxWidth: 820)
+            .frame(maxWidth: 860)
             .padding(40)
             .frame(maxWidth: .infinity)
         }
         .background(Couleurs.table.ignoresSafeArea())
     }
 
-    private func estTermine(_ cours: Cours) -> Bool {
-        coursTermines.split(separator: ",").contains { $0 == cours.id }
+    private var bandeau: some View {
+        HStack(spacing: 18) {
+            Pastille(profil: profil, taille: 72)
+            Text("Bonjour \(profil.prenom)").font(.manuscrite(44, .largeTitle))
+            Spacer(minLength: 0)
+            Button("Changer", action: changer)
+                .buttonStyle(BoutonSecondaire())
+                .accessibilityLabel("Changer de personne")
+        }
+    }
+
+    private var raccourcis: some View {
+        HStack(spacing: 14) {
+            Button { ecran = .libre(rangement.nouvelleFeuille(de: profil)) } label: {
+                Label("Feuille libre", systemImage: "scribble")
+            }
+            .buttonStyle(BoutonPrincipal())
+            Button { ecran = .carnet } label: {
+                Label("Mon carnet", systemImage: "book")
+            }
+            .buttonStyle(BoutonSecondaire())
+        }
+    }
+
+    private var choixNiveau: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
+            ForEach(Niveau.allCases) { niveau in
+                boutonNiveau(niveau)
+            }
+        }
+    }
+
+    private func boutonNiveau(_ niveau: Niveau) -> some View {
+        let choisi = niveauAffiche == niveau
+        return Button { niveauAffiche = niveau } label: {
+            Text(niveau.nom)
+                .font(.title3)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(choisi ? Color.white : Couleurs.graphite)
+                .background(choisi ? Couleurs.graphite : Couleurs.papier, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(choisi ? .isSelected : [])
+    }
+
+    private var sectionCours: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            titreSection("Cours", "Comprendre, observer, puis dessiner sans modèle à repasser")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], spacing: 16) {
+                ForEach(Cours.pour(niveauAffiche)) { cours in
+                    Button { ecran = .cours(cours) } label: { carteCours(cours) }
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var sectionGuidee: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            titreSection("Dessin guidé", "Suivre un modèle, étape par étape")
+            ForEach(Lecon.toutes.filter { $0.niveau == niveauAffiche }) { lecon in
+                Button { ecran = .lecon(lecon) } label: { carteLecon(lecon) }
+                    .buttonStyle(.plain)
+            }
+        }
     }
 
     private func titreSection(_ titre: String, _ detail: String) -> some View {
@@ -92,7 +175,7 @@ struct Accueil: View {
             Text(cours.titre).font(.title3.weight(.semibold))
             Text(cours.sousTitre).foregroundStyle(Couleurs.discret)
             Spacer(minLength: 0)
-            if estTermine(cours) {
+            if profil.coursTermines.contains(cours.id) {
                 Label("Terminé", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Couleurs.sauge)
             }
@@ -103,22 +186,14 @@ struct Accueil: View {
         .contentShape(Rectangle())
     }
 
-    private var carteLecon: some View {
+    private func carteLecon(_ lecon: Lecon) -> some View {
         HStack(spacing: 28) {
-            ZStack {
-                ForEach(Lecon.chat.etapes) { etape in
-                    ForEach(etape.formes.indices, id: \.self) { i in
-                        TraceForme(forme: etape.formes[i])
-                            .stroke(Couleurs.graphite, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    }
-                }
-            }
-            .frame(width: 280, height: 210)
-            .accessibilityHidden(true)
-
+            IllustrationVue(illustration: lecon.apercu)
+                .frame(width: 280, height: 210)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
-                Text(Lecon.chat.titre).font(.manuscrite(38))
-                Text(Lecon.chat.sousTitre)
+                Text(lecon.titre).font(.manuscrite(38))
+                Text(lecon.sousTitre)
                     .font(.title3)
                     .foregroundStyle(Couleurs.discret)
                 Text("Commencer")
@@ -131,36 +206,5 @@ struct Accueil: View {
         .padding(20)
         .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 20))
         .contentShape(Rectangle())
-    }
-}
-
-struct FeuilleLibre: View {
-    let niveau: Niveau
-    let quitter: () -> Void
-
-    @StateObject private var palette: Palette
-    @StateObject private var feuille = ControleurFeuille(nom: "feuille-libre")
-
-    init(niveau: Niveau, quitter: @escaping () -> Void) {
-        self.niveau = niveau
-        self.quitter = quitter
-        _palette = StateObject(wrappedValue: Palette(niveau: niveau))
-    }
-
-    var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 16) {
-                BoutonOutil(symbole: "xmark", nom: "Revenir à l'accueil", taille: 52, action: quitter)
-                Text("Feuille libre").font(.manuscrite(30))
-                Spacer(minLength: 0)
-                BoutonExport(nom: "Feuille libre", controleur: feuille)
-            }
-            .foregroundStyle(Couleurs.graphite)
-            PlanDeTravail(controleur: feuille, palette: palette, niveau: niveau) {
-                EmptyView()
-            }
-        }
-        .padding(18)
-        .background(Couleurs.table.ignoresSafeArea())
     }
 }

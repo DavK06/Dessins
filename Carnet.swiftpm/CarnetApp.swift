@@ -4,7 +4,7 @@ import SwiftUI
 struct CarnetApp: App {
     var body: some Scene {
         WindowGroup {
-            Accueil()
+            Racine()
                 .preferredColorScheme(.light)
         }
     }

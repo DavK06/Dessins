@@ -36,8 +36,9 @@ func illustrations(_ page: PageCours) -> [Illustration] {
 // Planche de toutes les illustrations, une ligne par cours.
 if CommandLine.arguments.contains("svg") {
     var sortie = ""
-    for (ligne, cours) in Cours.tous.enumerated() {
-        for (colonne, image) in cours.pages.flatMap(illustrations).enumerated() {
+    let lignes = Cours.tous.map { $0.pages.flatMap(illustrations) } + [Lecon.toutes.map(\.apercu)]
+    for (ligne, images) in lignes.enumerated() {
+        for (colonne, image) in images.enumerated() {
             sortie += "<g transform='translate(\(colonne * 1040),\(ligne * 790))'><rect width='1000' height='750' fill='#FFFDF7'/>"
             for t in image.traces {
                 let points = t.forme.points.map { "\($0.x),\($0.y)" }.joined(separator: " ")
@@ -60,7 +61,7 @@ if CommandLine.arguments.contains("svg") {
             sortie += "</g>"
         }
     }
-    print("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6240 \(Cours.tous.count * 790)'>\(sortie)</svg>")
+    print("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6240 \(lignes.count * 790)'>\(sortie)</svg>")
     exit(0)
 }
 
@@ -80,7 +81,7 @@ verifier("doigt, pression nulle : pas pénalisé", conseil(geste(rond: 0) { _ in
 
 let cadre = CGRect(origin: .zero, size: Page.taille)
 verifier("tous les modèles tiennent dans la page",
-         (Lecon.chat.etapes.flatMap(\.formes) + ronds).flatMap(\.points).allSatisfy(cadre.contains))
+         Lecon.toutes.flatMap { $0.etapes.flatMap(\.formes) + $0.ronds }.flatMap(\.points).allSatisfy(cadre.contains))
 verifier("chaque niveau a une gomme, sans doublon",
          Niveau.allCases.allSatisfy { $0.outils.contains(.gomme) && Set($0.outils).count == $0.outils.count })
 
@@ -114,6 +115,61 @@ verifier("comparaison : proportions du modèle conservées",
          abs(etire.width / etire.height - modele.cadre.width / modele.cadre.height) < 0.01)
 verifier("comparaison : un simple point ne casse rien",
          modele.ajustee(sur: CGRect(x: 5, y: 5, width: 0, height: 0)).cadre == modele.cadre)
+
+for lecon in Lecon.toutes {
+    let tousReussis = lecon.ronds.indices.allSatisfy { i in
+        let trait = lecon.ronds[i].points.map { PointTrace(position: $0, pression: 0.5) }
+        return Evaluation.evaluer(trait, ronds: lecon.ronds, tolerance: 9) == Bilan(cible: i, conseil: .reussi)
+    }
+    verifier("dessin guidé « \(lecon.titre) » : ronds reconnus, étapes numérotées",
+             tousReussis && lecon.etapes.map(\.id) == Array(lecon.etapes.indices))
+}
+verifier("un dessin guidé par niveau", Niveau.allCases.allSatisfy { n in Lecon.toutes.contains { $0.niveau == n } })
+
+// Rangement des profils et des dessins, dans un dossier temporaire.
+do {
+    let gestionnaire = FileManager.default
+    let racine = gestionnaire.temporaryDirectory.appendingPathComponent("carnet-" + UUID().uuidString)
+    try gestionnaire.createDirectory(at: racine, withIntermediateDirectories: true)
+    defer { try? gestionnaire.removeItem(at: racine) }
+    let rangement = Rangement(racine: racine)
+    let lea = Profil(prenom: "Léa", niveau: .petits, couleur: 1)
+    let tom = Profil(prenom: "Tom", niveau: .grands, couleur: 2, coursTermines: ["visage"])
+
+    verifier("aucun profil au départ", rangement.lireProfils().isEmpty)
+    try rangement.ecrireProfils([lea, tom])
+    verifier("profils relus à l'identique", rangement.lireProfils() == [lea, tom])
+
+    for nom in ["chat", "feuille-libre", "cours-visage-3"] {
+        try Data("x".utf8).write(to: racine.appendingPathComponent(nom + ".drawing"))
+    }
+    try rangement.adopterAnciensDessins(pour: lea)
+    verifier("anciens dessins repris, avec leur titre",
+             Set(rangement.dessins(de: lea).map(\.titre)) == ["Le chat", "Feuille libre", "Construis un visage · Le visage"])
+    verifier("carnets séparés", rangement.dessins(de: tom).isEmpty)
+
+    let chat = rangement.fichier("chat", de: lea)
+    try Rangement.archiver(chat)
+    try gestionnaire.removeItem(at: chat)
+    let gardes = rangement.dessins(de: lea)
+    verifier("garder et recommencer : la copie reste, avec son titre",
+             gardes.count == 3 && gardes.contains { $0.titre == "Le chat" })
+    try Rangement.archiver(gardes.first { $0.titre == "Le chat" }!.fichier)
+    verifier("copie d'une copie : titre conservé",
+             rangement.dessins(de: lea).filter { $0.titre == "Le chat" }.count == 2)
+    verifier("deux feuilles libres distinctes",
+             rangement.nouvelleFeuille(de: lea) != rangement.nouvelleFeuille(de: lea))
+
+    try Data("y".utf8).write(to: racine.appendingPathComponent("profils.json"))
+    let relus = rangement.lireProfils()
+    let restants = try gestionnaire.contentsOfDirectory(atPath: racine.path)
+    verifier("liste illisible : mise de côté, pas écrasée",
+             relus.isEmpty && restants.contains { $0.hasPrefix("profils-illisible") })
+    try rangement.supprimerDossier(de: lea)
+    verifier("profil supprimé : ses dessins aussi", rangement.dessins(de: lea).isEmpty)
+} catch {
+    verifier("rangement sans erreur : \(error)", false)
+}
 
 print(echecs == 0 ? "Tout est bon." : "\(echecs) échec(s).")
 exit(echecs == 0 ? 0 : 1)

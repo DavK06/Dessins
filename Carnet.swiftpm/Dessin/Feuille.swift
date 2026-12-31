@@ -12,14 +12,14 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     /// Appelé à la fin de chaque nouveau trait.
     var traitTermine: (([PointTrace]) -> Void)?
 
-    private let nom: String?
+    private let fichier: URL?
     private var nombreTraits = 0
     private var modifie = false
     private var enregistrementPrevu: Task<Void, Never>?
 
-    /// - Parameter nom: nom du fichier, ou `nil` pour une feuille d'exercice non conservée.
-    init(nom: String?) {
-        self.nom = nom
+    /// - Parameter fichier: où garder le dessin, ou `nil` pour une feuille d'exercice non conservée.
+    init(fichier: URL?) {
+        self.fichier = fichier
         super.init()
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
@@ -28,8 +28,8 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         canvas.isScrollEnabled = false
         canvas.bounces = false
         canvas.contentInsetAdjustmentBehavior = .never
-        if let nom {
-            canvas.drawing = Stockage.lire(nom)
+        if let fichier {
+            canvas.drawing = Stockage.lire(fichier)
         }
         nombreTraits = canvas.drawing.strokes.count
         estVide = nombreTraits == 0
@@ -48,11 +48,25 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         enregistrer()
     }
 
+    /// Range une copie du dessin dans le carnet, puis donne une feuille vierge.
+    func garderEtRecommencer() {
+        guard let fichier, !estVide else { return }
+        modifie = true
+        enregistrer()
+        guard !erreurEnregistrement else { return }
+        do {
+            try Rangement.archiver(fichier)
+            effacerTout()
+        } catch {
+            erreurEnregistrement = true
+        }
+    }
+
     func enregistrer() {
         enregistrementPrevu?.cancel()
-        guard let nom, modifie else { return }
+        guard let fichier, modifie else { return }
         do {
-            try Stockage.ecrire(canvas.drawing, nom: nom)
+            try Stockage.ecrire(canvas.drawing, dans: fichier)
             modifie = false
             erreurEnregistrement = false
         } catch {
@@ -64,18 +78,7 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
     var cadreDessin: CGRect { canvas.drawing.bounds }
 
     /// Image de la page entière sur fond papier.
-    func image() -> UIImage {
-        let cadre = CGRect(origin: .zero, size: Page.taille)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
-        return UIGraphicsImageRenderer(size: Page.taille, format: format).image { contexte in
-            UIColor(hex: Couleurs.papierHex).setFill()
-            contexte.fill(cadre)
-            UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
-                canvas.drawing.image(from: cadre, scale: 2).draw(in: cadre)
-            }
-        }
-    }
+    func image() -> UIImage { Stockage.image(canvas.drawing, echelle: 2) }
 
     // MARK: PKCanvasViewDelegate
 
@@ -85,7 +88,7 @@ final class ControleurFeuille: NSObject, ObservableObject, PKCanvasViewDelegate 
         nombreTraits = traits.count
         if estVide != traits.isEmpty { estVide = traits.isEmpty }
 
-        if nom != nil {
+        if fichier != nil {
             modifie = true
             enregistrementPrevu?.cancel()
             enregistrementPrevu = Task { [weak self] in
