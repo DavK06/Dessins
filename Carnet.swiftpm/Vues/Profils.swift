@@ -97,6 +97,7 @@ struct FormulaireProfil: View {
     @Environment(\.dismiss) private var fermer
     @State private var suppression = false
     @State private var clavierSecours = false
+    @State private var demandeClavier = 0
     @State private var prenomSaisi = ""
 
     private var prenom: String { profil.prenom.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -174,15 +175,21 @@ struct FormulaireProfil: View {
 
     @ViewBuilder
     private func champ(_ texte: Binding<String>) -> some View {
-        ChampPrenom(texte: texte)
+        ChampPrenom(texte: texte, demande: demandeClavier) { clavierSecours = true }
             .frame(height: 44)
             .padding(12)
             .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 14))
+        Button {
+            clavierSecours = false
+            demandeClavier += 1
+        } label: {
+            Label("Ouvrir le clavier de l'iPad", systemImage: "keyboard")
+        }
+        .buttonStyle(BoutonSecondaire())
         if clavierSecours {
-            ClavierPrenom(texte: texte)
-        } else {
-            Button("Le clavier ne s'ouvre pas ?") { clavierSecours = true }
+            Text("Le clavier de l'iPad est resté fermé. Touchez le bouton ci-dessus avec le doigt plutôt qu'avec le Pencil, ou utilisez ces touches.")
                 .foregroundStyle(Couleurs.discret)
+            ClavierPrenom(texte: texte)
         }
     }
 

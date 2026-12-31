@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Clavier de secours, affiché à la demande si celui de l'iPad ne s'ouvre pas.
+/// Clavier de secours, affiché si celui de l'iPad ne s'ouvre pas.
 struct ClavierPrenom: View {
     @Binding var texte: String
 
