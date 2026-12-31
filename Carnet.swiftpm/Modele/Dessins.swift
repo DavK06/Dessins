@@ -152,20 +152,27 @@ enum Dessins {
     static func boule(lumiereAGauche: Bool, valeurs: Bool = true, hachuree: Bool = false) -> [Trace] {
         let c = CGPoint(x: 500, y: 330), r: CGFloat = 200
         let angle: CGFloat = lumiereAGauche ? .pi / 4 : 3 * .pi / 4
-        let ombre = Forme.rond(lumiereAGauche ? 610 : 390, 535, 230, 36)
+        let centreOmbre: CGFloat = lumiereAGauche ? 610 : 390
+        let ombre = Forme.rond(centreOmbre, 535, 230, 36)
         var t: [Trace] = []
         if valeurs && !hachuree { t += Trace.gris(0.45, ombre) }
         if hachuree {
             t += Trace.hachures(angle: 0, pas: 9) { p in
-                pow((p.x - (lumiereAGauche ? 610 : 390)) / 230, 2) + pow((p.y - 535) / 36, 2) < 1
+                let u: CGFloat = (p.x - centreOmbre) / 230
+                let v: CGFloat = (p.y - 535) / 36
+                return u * u + v * v < 1
             }
         }
         t += Trace.pleine(.rond(c.x, c.y, r, r))
         if hachuree {
+            let cosinus: CGFloat = cos(angle), sinus: CGFloat = sin(angle)
             func ombree(_ p: CGPoint, bord: CGFloat) -> Bool {
-                let dx = p.x - c.x, dy = p.y - c.y
-                let u = (dx * cos(angle) + dy * sin(angle)) / r, v = (dy * cos(angle) - dx * sin(angle)) / r
-                return u * u + v * v < 0.97 && u > bord * max(0, 1 - v * v).squareRoot()
+                let dx: CGFloat = (p.x - c.x) / r, dy: CGFloat = (p.y - c.y) / r
+                let u: CGFloat = dx * cosinus + dy * sinus
+                let v: CGFloat = dy * cosinus - dx * sinus
+                guard u * u + v * v < 0.97 else { return false }
+                let limite: CGFloat = bord * max(0, 1 - v * v).squareRoot()
+                return u > limite
             }
             t += Trace.hachures(angle: angle + .pi / 2, pas: 15) { ombree($0, bord: 0) }
             t += Trace.hachures(angle: angle + .pi / 3, pas: 15) { ombree($0, bord: 0.4) }

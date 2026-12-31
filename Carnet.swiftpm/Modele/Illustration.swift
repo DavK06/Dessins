@@ -63,7 +63,9 @@ struct Illustration {
     func ajustee(sur dessin: CGRect) -> Illustration {
         let origine = cadre
         guard origine.width > 0, origine.height > 0, dessin.width > 0, dessin.height > 0 else { return self }
-        let echelle = ((dessin.width / origine.width) * (dessin.height / origine.height)).squareRoot()
+        let enLargeur: CGFloat = dessin.width / origine.width
+        let enHauteur: CGFloat = dessin.height / origine.height
+        let echelle: CGFloat = (enLargeur * enHauteur).squareRoot()
         var copie = self
         copie.etiquettes = []
         copie.traces = traces.map { trace in
@@ -98,9 +100,11 @@ extension Forme {
         for i in 0..<(ferme ? n : n - 1) {
             let a = point(i - 1), b = point(i), c = point(i + 1), d = point(i + 2)
             func melange(_ t: CGFloat, _ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) -> CGFloat {
-                let lineaire = (c - a) * t
-                let carre = (2 * a - 5 * b + 4 * c - d) * t * t
-                let cube = (3 * b - a - 3 * c + d) * t * t * t
+                let lineaire: CGFloat = (c - a) * t
+                let k2: CGFloat = 2 * a - 5 * b + 4 * c - d
+                let k3: CGFloat = 3 * b - a - 3 * c + d
+                let carre: CGFloat = k2 * t * t
+                let cube: CGFloat = k3 * t * t * t
                 return (2 * b + lineaire + carre + cube) / 2
             }
             for k in 0..<12 {
@@ -113,21 +117,32 @@ extension Forme {
     }
 
     static func vague(_ x: CGFloat, _ y: CGFloat, longueur: CGFloat, hauteur: CGFloat, bosses: Int) -> Forme {
-        .ligne((0...bosses * 24).map { i in
-            let t = CGFloat(i) / CGFloat(bosses * 24)
-            return CGPoint(x: x + longueur * t, y: y - hauteur * sin(t * CGFloat(bosses) * 2 * .pi))
+        .ligne((0...bosses * 24).map { (i: Int) -> CGPoint in
+            let t: CGFloat = CGFloat(i) / CGFloat(bosses * 24)
+            let angle: CGFloat = t * CGFloat(bosses) * 2 * CGFloat.pi
+            return CGPoint(x: x + longueur * t, y: y - hauteur * sin(angle))
         })
     }
 
     /// Partie dans l'ombre d'une boule. `angle` indique le côté opposé à la lumière,
     /// `bord` va de -1 (toute la boule) à 1 (rien).
     static func ombreBoule(_ c: CGPoint, rayon r: CGFloat, angle: CGFloat, bord: CGFloat) -> Forme {
+        let cosinus: CGFloat = cos(angle), sinus: CGFloat = sin(angle)
         func tourner(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: c.x + x * cos(angle) - y * sin(angle), y: c.y + x * sin(angle) + y * cos(angle))
+            let dx: CGFloat = x * cosinus - y * sinus
+            let dy: CGFloat = x * sinus + y * cosinus
+            return CGPoint(x: c.x + dx, y: c.y + dy)
         }
-        let angles = (0...40).map { -CGFloat.pi / 2 + CGFloat($0) / 40 * .pi }
-        return .ligne(angles.map { tourner(r * cos($0), r * sin($0)) }
-            + angles.reversed().map { tourner(bord * r * cos($0), r * sin($0)) })
+        var exterieur: [CGPoint] = []
+        var interieur: [CGPoint] = []
+        for i in 0...40 {
+            let a: CGFloat = CGFloat(i) / 40 * CGFloat.pi - CGFloat.pi / 2
+            let x: CGFloat = r * cos(a)
+            let y: CGFloat = r * sin(a)
+            exterieur.append(tourner(x, y))
+            interieur.append(tourner(bord * x, y))
+        }
+        return .ligne(exterieur + interieur.reversed())
     }
 }
 
@@ -150,6 +165,7 @@ extension Trace {
     /// Hachures parallèles limitées à une zone.
     static func hachures(angle: CGFloat, pas: CGFloat, dans zone: (CGPoint) -> Bool) -> [Trace] {
         let centre = CGPoint(x: Page.taille.width / 2, y: Page.taille.height / 2)
+        let cosinus: CGFloat = cos(angle), sinus: CGFloat = sin(angle)
         var sortie: [Trace] = []
         var decalage: CGFloat = -640
         while decalage <= 640 {
@@ -163,8 +179,9 @@ extension Trace {
             }
             for i in -320...320 {
                 let s = CGFloat(i) * 2
-                let p = CGPoint(x: centre.x + s * cos(angle) - decalage * sin(angle),
-                                y: centre.y + s * sin(angle) + decalage * cos(angle))
+                let dx: CGFloat = s * cosinus - decalage * sinus
+                let dy: CGFloat = s * sinus + decalage * cosinus
+                let p = CGPoint(x: centre.x + dx, y: centre.y + dy)
                 if zone(p) {
                     if debut == nil { debut = p }
                     fin = p

@@ -26,18 +26,31 @@ enum Forme {
         switch self {
         case let .ellipse(c, rx, ry):
             // Départ en haut, sens inverse des aiguilles d'une montre.
-            return (0...96).map { i in
-                let a = -CGFloat.pi / 2 - CGFloat(i) / 96 * 2 * .pi
+            return (0...96).map { (i: Int) -> CGPoint in
+                let part: CGFloat = CGFloat(i) / 96
+                let a: CGFloat = -CGFloat.pi / 2 - part * 2 * CGFloat.pi
                 return CGPoint(x: c.x + rx * cos(a), y: c.y + ry * sin(a))
             }
         case let .ligne(p):
             return p
         case let .courbe(a, b, c, d):
-            return (0...48).map { i in
-                let t = CGFloat(i) / 48, u = 1 - t
-                let ka = u * u * u, kb = 3 * u * u * t, kc = 3 * u * t * t, kd = t * t * t
-                return CGPoint(x: ka * a.x + kb * b.x + kc * c.x + kd * d.x,
-                               y: ka * a.y + kb * b.y + kc * c.y + kd * d.y)
+            return (0...48).map { (i: Int) -> CGPoint in
+                let t: CGFloat = CGFloat(i) / 48
+                let u: CGFloat = 1 - t
+                let ka: CGFloat = u * u * u
+                let kb: CGFloat = 3 * u * u * t
+                let kc: CGFloat = 3 * u * t * t
+                let kd: CGFloat = t * t * t
+                // Calcul découpé : en une seule expression, Swift met trop de temps à l'analyser.
+                var x: CGFloat = ka * a.x
+                x += kb * b.x
+                x += kc * c.x
+                x += kd * d.x
+                var y: CGFloat = ka * a.y
+                y += kb * b.y
+                y += kc * c.y
+                y += kd * d.y
+                return CGPoint(x: x, y: y)
             }
         }
     }
@@ -49,7 +62,8 @@ enum Geometrie {
         let dx = b.x - a.x, dy = b.y - a.y
         let longueur2 = dx * dx + dy * dy
         guard longueur2 > 0 else { return hypot(p.x - a.x, p.y - a.y) }
-        let t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / longueur2))
+        let produit: CGFloat = (p.x - a.x) * dx + (p.y - a.y) * dy
+        let t: CGFloat = max(0, min(1, produit / longueur2))
         return hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
     }
 
