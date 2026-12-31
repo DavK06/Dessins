@@ -21,7 +21,7 @@ struct Lecon: Identifiable {
         Illustration(titre, etapes.flatMap(\.formes).map { Trace(forme: $0, encre: .trait) })
     }
 
-    static let toutes = [poisson, chat, portrait, tasse]
+    static let toutes = [poisson, fleur, chat, papillon, portrait, renard, tasse, montagne]
 
     static let chat = Lecon(
         id: "chat",

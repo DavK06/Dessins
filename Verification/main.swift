@@ -36,7 +36,7 @@ func illustrations(_ page: PageCours) -> [Illustration] {
 // Planche de toutes les illustrations, une ligne par cours.
 if CommandLine.arguments.contains("svg") {
     var sortie = ""
-    let lignes = Cours.tous.map { $0.pages.flatMap(illustrations) } + [Lecon.toutes.map(\.apercu)]
+    let lignes = Cours.tous.map { $0.pages.flatMap(illustrations) } + [Array(Lecon.toutes.prefix(4)).map(\.apercu), Array(Lecon.toutes.suffix(4)).map(\.apercu)]
     for (ligne, images) in lignes.enumerated() {
         for (colonne, image) in images.enumerated() {
             sortie += "<g transform='translate(\(colonne * 1040),\(ligne * 790))'><rect width='1000' height='750' fill='#FFFDF7'/>"
@@ -86,7 +86,8 @@ verifier("chaque niveau a une gomme, sans doublon",
          Niveau.allCases.allSatisfy { $0.outils.contains(.gomme) && Set($0.outils).count == $0.outils.count })
 
 for n in Niveau.allCases {
-    verifier("\(n.nom) : trois cours", Cours.pour(n).count == 3)
+    verifier("\(n.nom) : quatre cours et deux dessins guidés",
+             Cours.pour(n).count == 4 && Lecon.toutes.filter { $0.niveau == n }.count == 2)
 }
 verifier("identifiants de cours uniques", Set(Cours.tous.map(\.id)).count == Cours.tous.count)
 for cours in Cours.tous {
@@ -124,7 +125,7 @@ for lecon in Lecon.toutes {
     verifier("dessin guidé « \(lecon.titre) » : ronds reconnus, étapes numérotées",
              tousReussis && lecon.etapes.map(\.id) == Array(lecon.etapes.indices))
 }
-verifier("un dessin guidé par niveau", Niveau.allCases.allSatisfy { n in Lecon.toutes.contains { $0.niveau == n } })
+verifier("identifiants de dessins guidés uniques", Set(Lecon.toutes.map(\.id)).count == Lecon.toutes.count)
 
 func ecrire(_ touches: [String]) -> String { touches.reduce("") { Saisie.ajouter($1, a: $0) } }
 verifier("clavier : majuscule initiale", ecrire(["L", "É", "A"]) == "Léa")

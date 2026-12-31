@@ -35,7 +35,7 @@ struct Cours: Identifiable {
     }
 
     static func pour(_ niveau: Niveau) -> [Cours] { tous.filter { $0.niveau == niveau } }
-    static let tous: [Cours] = petits + enfants + grands + adultes
+    static let tous: [Cours] = petits + enfants + grands + adultes + coursSuite
 }
 
 // MARK: 3-5 ans
