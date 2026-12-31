@@ -1,0 +1,31 @@
+# Carnet
+
+Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
+Prototype 0.1 : une feuille, des outils adaptés à l'âge et une leçon, « Le chat ».
+
+## Installer sur l'iPad
+
+Il faut iPadOS 17.5 ou plus récent et l'app gratuite Swift Playgrounds (Apple).
+
+1. Télécharger le projet : sur GitHub, choisir la branche, puis **Code > Download ZIP**.
+2. Dans l'app Fichiers, toucher le fichier ZIP pour le décompresser.
+3. Toucher `Carnet.swiftpm` : il s'ouvre dans Swift Playgrounds.
+4. Toucher le bouton de lecture, puis passer en plein écran.
+
+Avant d'importer une nouvelle version, copier les dessins importants avec
+**Copier dans Fichiers** : leur conservation d'une version à l'autre n'est pas encore vérifiée.
+
+## Organisation
+
+- `Carnet.swiftpm/Modele` : leçons, niveaux et évaluation des tracés, sans dépendance à l'interface
+- `Carnet.swiftpm/Dessin` : feuille PencilKit, outils, enregistrement, voix
+- `Carnet.swiftpm/Vues` : écrans SwiftUI
+- `Verification` : contrôle de la logique, sans iPad
+
+## Vérifier la logique
+
+Avec Swift installé :
+
+```
+swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Verification/main.swift -o /tmp/verif && /tmp/verif
+```
