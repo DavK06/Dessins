@@ -2,14 +2,16 @@ import Foundation
 
 struct ModeleDessin: Identifiable {
     enum Theme: String, CaseIterable, Identifiable {
-        case animaux, personnages, nature, objets
+        case animaux, personnages, manga, nature, objets, contemporain
         var id: String { rawValue }
         var nom: String {
             switch self {
             case .animaux: return "Animaux"
             case .personnages: return "Personnages"
+            case .manga: return "Manga"
             case .nature: return "Nature"
             case .objets: return "Objets et lieux"
+            case .contemporain: return "Contemporain"
             }
         }
     }
@@ -34,7 +36,7 @@ struct ModeleDessin: Identifiable {
     var nomFichier: String { "modele-" + id }
 
     static func pour(_ theme: Theme) -> [ModeleDessin] { tous.filter { $0.theme == theme } }
-    static let tous: [ModeleDessin] = animaux + personnages + nature + objets
+    static let tous: [ModeleDessin] = [animaux, personnages, manga, nature, objets, contemporain].flatMap { $0 }
 
     private static func guide(_ lecon: Lecon) -> [Trace] { lecon.apercu.traces }
 
@@ -77,7 +79,6 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("robot", "Le robot", .personnages, .petits, Galerie.robot),
         ModeleDessin("pirate", "Le pirate", .personnages, .petits, Galerie.pirate),
         ModeleDessin("monstre", "Le monstre gentil", .personnages, .petits, Galerie.monstre),
-        ModeleDessin("manga", "Le visage manga", .personnages, .enfants, Galerie.manga),
         ModeleDessin("coureur", "Le coureur", .personnages, .petits, Dessins.coureur(mouvement: true)),
         ModeleDessin("visage", "Le visage de face", .personnages, .enfants, Dessins.visage()),
         ModeleDessin("oeil", "L'œil", .personnages, .grands, Galerie.oeil),
@@ -138,5 +139,33 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("violon", "Le violon", .objets, .adultes, Croquis.violon),
         ModeleDessin("nef", "La nef gothique", .objets, .adultes, Croquis.nef),
         ModeleDessin("horlogerie", "Les rouages", .objets, .adultes, Croquis.horlogerie)
+    ]
+
+    private static let manga: [ModeleDessin] = [
+        ModeleDessin("chaton", "Le chaton kawaii", .manga, .petits, Croquis.lire(Croquis.chatonPoints)),
+        ModeleDessin("onigiri", "La boule de riz", .manga, .petits, Croquis.lire(Croquis.onigiriPoints)),
+        ModeleDessin("manga", "Le visage manga", .manga, .enfants, Galerie.manga),
+        ModeleDessin("chibi", "Le personnage chibi", .manga, .enfants, Croquis.lire(Croquis.chibiPoints)),
+        ModeleDessin("expressions", "Quatre expressions", .manga, .enfants, Croquis.lire(Croquis.expressionsPoints)),
+        ModeleDessin("heros", "Le héros aux cheveux en pointes", .manga, .grands, Croquis.lire(Croquis.herosPoints)),
+        ModeleDessin("regards", "Six regards", .manga, .grands, Croquis.lire(Croquis.regardsPoints)),
+        ModeleDessin("eleve", "L'élève aux cheveux longs", .manga, .grands, Croquis.lire(Croquis.elevePoints)),
+        ModeleDessin("mecha", "Le robot géant", .manga, .adultes, Croquis.lire(Croquis.mechaPoints)),
+        ModeleDessin("sabreuse", "La sabreuse en plein élan", .manga, .adultes, Croquis.lire(Croquis.sabreusePoints)),
+        ModeleDessin("planche", "La planche de manga", .manga, .adultes, Croquis.lire(Croquis.planchePoints))
+    ]
+
+    private static let contemporain: [ModeleDessin] = [
+        ModeleDessin("cailloux", "Les cailloux en équilibre", .contemporain, .petits, Croquis.lire(Croquis.caillouxPoints)),
+        ModeleDessin("mobile", "Le mobile", .contemporain, .petits, Croquis.lire(Croquis.mobilePoints)),
+        ModeleDessin("graffiti", "Le mot en lettres bulles", .contemporain, .enfants, Croquis.lire(Croquis.graffitiPoints)),
+        ModeleDessin("chat-motifs", "Le chat à motifs", .contemporain, .enfants, Croquis.lire(Croquis.chatMotifsPoints)),
+        ModeleDessin("vase-feuilles", "Le vase et les taches", .contemporain, .enfants, Croquis.lire(Croquis.vaseFeuillesPoints)),
+        ModeleDessin("une-ligne", "Le profil d'une seule ligne", .contemporain, .grands, Croquis.lire(Croquis.uneLignePoints)),
+        ModeleDessin("renard", "Le renard à facettes", .contemporain, .grands, Croquis.lire(Croquis.renardPoints)),
+        ModeleDessin("damier", "Le damier qui gonfle", .contemporain, .grands, Croquis.lire(Croquis.damierPoints)),
+        ModeleDessin("relief", "Le visage en lignes", .contemporain, .adultes, Croquis.lire(Croquis.reliefPoints)),
+        ModeleDessin("tour", "La tour torsadée", .contemporain, .adultes, Croquis.lire(Croquis.tourPoints)),
+        ModeleDessin("escaliers", "L'architecture imaginaire", .contemporain, .adultes, Croquis.lire(Croquis.escaliersPoints))
     ]
 }

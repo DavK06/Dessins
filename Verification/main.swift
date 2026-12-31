@@ -155,6 +155,10 @@ for modele in ModeleDessin.tous {
 }
 verifier("\(ModeleDessin.tous.count) modèles, identifiants uniques", Set(ModeleDessin.tous.map(\.id)).count == ModeleDessin.tous.count)
 verifier("des modèles pour chaque niveau", Niveau.allCases.allSatisfy { n in ModeleDessin.tous.filter { $0.niveau == n }.count >= 7 })
+verifier("manga et contemporain : au moins deux modèles par niveau", [ModeleDessin.Theme.manga, .contemporain].allSatisfy { t in
+    Niveau.allCases.allSatisfy { n in ModeleDessin.pour(t).filter { $0.niveau == n }.count >= 2 } })
+verifier("nouveaux modèles : un conseil chacun, une construction dès 6 ans", (ModeleDessin.pour(.manga) + ModeleDessin.pour(.contemporain)).filter { $0.id != "manga" }.allSatisfy {
+    Croquis.conseil($0.id) != nil && ($0.niveau == .petits || $0.construction?.traces.isEmpty == false) })
 verifier("un dessin de modèle garde son titre dans le carnet", Rangement.titre("modele-hibou--copie") == "Le hibou")
 
 // Rangement des profils et des dessins, dans un dossier temporaire.

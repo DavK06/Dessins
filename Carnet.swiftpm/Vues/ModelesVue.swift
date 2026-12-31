@@ -15,7 +15,7 @@ struct ModelesVue: View {
                 Text("Modèles").font(.manuscrite(34))
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                 ForEach(ModeleDessin.Theme.allCases) { t in
                     boutonTheme(t)
                 }

@@ -48,8 +48,16 @@ let modeles: [(String, String, [Trace])] = [
     ("violon", "violon", Galerie.violon),
     ("nef", "nef", Galerie.nef),
     ("horlogerie", "horlogerie", Galerie.horlogerie),
+    ("chaton", "chaton", Manga.chaton), ("onigiri", "onigiri", Manga.onigiri), ("chibi", "chibi", Manga.chibi),
+    ("expressions", "expressions", Manga.expressions), ("heros", "heros", Manga.heros), ("regards", "regards", Manga.regards),
+    ("eleve", "eleve", Manga.eleve), ("mecha", "mecha", Manga.mecha), ("sabreuse", "sabreuse", Manga.sabreuse), ("planche", "planche", Manga.planche),
+    ("cailloux", "cailloux", Contemporain.cailloux), ("mobile", "mobile", Contemporain.mobile), ("graffiti", "graffiti", Contemporain.graffiti),
+    ("chat-motifs", "chatMotifs", Contemporain.chatMotifs), ("vase-feuilles", "vaseFeuilles", Contemporain.vaseFeuilles), ("une-ligne", "uneLigne", Contemporain.uneLigne),
+    ("renard", "renard", Contemporain.renard), ("damier", "damier", Contemporain.damier), ("relief", "relief", Contemporain.relief), ("tour", "tour", Contemporain.tour), ("escaliers", "escaliers", Contemporain.escaliers),
 ]
-for (id, nom, traces) in modeles {
+// Les 13 premiers modèles gardent leurs points d'origine, déjà validés sur l'iPad.
+for (rang, (id, nom, bruts)) in modeles.enumerated() {
+    let traces = rang < 13 ? bruts : bruts.map { Trace(forme: .ligne(DessinsCours.alleger($0.forme.points)), encre: $0.encre) }
     var fichier = "// Fichier produit par Atelier/main.swift : ne pas modifier à la main.\nextension Croquis {\n"
     fichier += "    static let \(nom)Points = \"\"\"\n\(texte(traces))\n\"\"\"\n\n"
     fichier += "    static let \(nom)Construction = \"\"\"\n\(texte(constructionAtelier(id)))\n\"\"\"\n}\n"
