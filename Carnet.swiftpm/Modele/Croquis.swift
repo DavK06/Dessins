@@ -47,6 +47,9 @@ enum Croquis {
         case 104: encre = .hachure
         case 112: encre = .papier
         case 97: encre = .accent
+        case 98: encre = .aplatAccent
+        case 102: encre = .fantome
+        case 108: encre = .construction
         case 103:
             guard !valeurs.isEmpty else { return nil }
             encre = .aplat(CGFloat(valeurs.removeFirst()) / 1000)

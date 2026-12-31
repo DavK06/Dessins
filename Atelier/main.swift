@@ -24,10 +24,12 @@ func texte(_ traces: [Trace]) -> String {
         case .trait: return "t " + points(t.forme)
         case .contour: return "c " + points(t.forme)
         case .hachure: return "h " + points(t.forme)
+        case .construction: return "l " + points(t.forme)
+        case .fantome: return "f " + points(t.forme)
+        case .aplatAccent: return "b " + points(t.forme)
         case .papier: return "p " + points(t.forme)
         case .accent: return "a " + points(t.forme)
         case let .aplat(v): return "g \(Int((v * 1000).rounded())) " + points(t.forme)
-        default: fatalError("encre non prévue")
         }
     }.joined(separator: "\n")
 }
@@ -53,4 +55,16 @@ for (id, nom, traces) in modeles {
     fichier += "    static let \(nom)Construction = \"\"\"\n\(texte(constructionAtelier(id)))\n\"\"\"\n}\n"
     let url = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Points-\(id).swift")
     try fichier.write(to: url, atomically: true, encoding: .utf8)
+}
+
+// Dessins des cours : un fichier par cours.
+let dessinsCours = Dictionary(uniqueKeysWithValues: DessinsCours.tous)
+for (cours, noms) in DessinsCours.fichiers {
+    var fichier = "// Fichier produit par Atelier/main.swift : ne pas modifier à la main.\nextension Croquis {\n"
+    for nom in noms {
+        let traces = dessinsCours[nom]!.map { Trace(forme: .ligne(DessinsCours.alleger($0.forme.points)), encre: $0.encre) }
+        fichier += "    static let \(nom)Cours = \"\"\"\n\(texte(traces))\n\"\"\"\n"
+    }
+    let url = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("PointsCours-\(cours).swift")
+    try (fichier + "}\n").write(to: url, atomically: true, encoding: .utf8)
 }

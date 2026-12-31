@@ -1,7 +1,7 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.9 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
+Version 1.0 : un profil et un carnet par personne, 24 cours de dessin (4 à 7 par niveau),
 8 dessins guidés (2 par niveau), une bibliothèque de 89 modèles, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
@@ -59,7 +59,7 @@ Après l'installation d'une nouvelle version, choisir le même dossier : profils
 
 ## Modèles techniques
 
-Les modèles les plus complexes sont calculés dans `Atelier/`, hors de l'application, puis enregistrés comme listes de points (`Modele/Points-….swift`).
+Les modèles les plus complexes sont calculés dans `Atelier/`, hors de l'application, puis enregistrés comme listes de points (`Modele/Points-….swift` pour les modèles, `Modele/PointsCours-….swift` pour les cours).
 Après une modification dans `Atelier/` :
 
     swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Atelier/*.swift -o /tmp/generer && /tmp/generer Carnet.swiftpm/Modele

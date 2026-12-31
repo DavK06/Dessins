@@ -93,8 +93,8 @@ verifier("chaque niveau a une gomme, sans doublon",
          Niveau.allCases.allSatisfy { $0.outils.contains(.gomme) && Set($0.outils).count == $0.outils.count })
 
 for n in Niveau.allCases {
-    verifier("\(n.nom) : quatre cours et deux dessins guidés",
-             Cours.pour(n).count == 4 && Lecon.toutes.filter { $0.niveau == n }.count == 2)
+    verifier("\(n.nom) : cours et deux dessins guidés",
+             Cours.pour(n).count == [.petits: 4, .enfants: 6, .grands: 7, .adultes: 7][n] && Lecon.toutes.filter { $0.niveau == n }.count == 2)
 }
 verifier("identifiants de cours uniques", Set(Cours.tous.map(\.id)).count == Cours.tous.count)
 for cours in Cours.tous {
