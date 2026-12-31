@@ -9,6 +9,8 @@ enum Encre: Equatable {
     case construction
     /// Ce qu'il faut remarquer, en couleur.
     case accent
+    /// Modèle à peine visible sous sa construction.
+    case fantome
     /// Hachure fine.
     case hachure
     /// Surface grise, de 0 (papier) à 1 (graphite).
@@ -21,7 +23,7 @@ enum Encre: Equatable {
     var estSurface: Bool {
         switch self {
         case .aplat, .aplatAccent, .papier: return true
-        case .trait, .contour, .construction, .accent, .hachure: return false
+        case .trait, .contour, .construction, .fantome, .accent, .hachure: return false
         }
     }
 }

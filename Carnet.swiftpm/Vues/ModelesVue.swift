@@ -92,16 +92,14 @@ struct FeuilleModele: View {
 
     @State private var remarque: String?
 
-    private var consigne: String {
-        remarque ?? "Observe le modèle et cherche les grandes formes. Commence par elles, les détails viennent après."
-    }
+    private var consigne: String { remarque ?? modele.conseil }
 
     var body: some View {
         VStack(spacing: 14) {
             Entete(titre: modele.titre, consigne: consigne, quitter: quitter)
             PageDessin(fichier: fichier, niveau: niveau, modele: modele.illustration, idees: [],
                        aVerifier: "Compare d'abord la taille des grandes formes, puis leur place les unes par rapport aux autres.",
-                       repassage: true, remarque: $remarque)
+                       repassage: true, construction: modele.construction, remarque: $remarque)
         }
         .padding(18)
         .background(Couleurs.table.ignoresSafeArea())

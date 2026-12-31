@@ -3,12 +3,12 @@ import Foundation
 /// Dessins propres à la bibliothèque de modèles.
 enum Galerie {
     /// Une forme et son reflet de l'autre côté de l'axe vertical.
-    private static func paire(_ f: Forme...) -> [Trace] {
+    static func paire(_ f: Forme...) -> [Trace] {
         f.flatMap { Trace.traits($0, $0.miroir) }
     }
 
     /// Arc de cercle, angles en fractions de tour, 0 à droite, sens des aiguilles d'une montre.
-    private static func arc(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ de: CGFloat, _ a: CGFloat) -> Forme {
+    static func arc(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ de: CGFloat, _ a: CGFloat) -> Forme {
         .ligne((0...40).map { (i: Int) -> CGPoint in
             let t: CGFloat = (de + (a - de) * CGFloat(i) / 40) * 2 * CGFloat.pi
             return CGPoint(x: x + rx * cos(t), y: y + ry * sin(t))
@@ -184,7 +184,7 @@ enum Galerie {
     }()
 
     /// Zone comprise entre deux lignes qui vont de gauche à droite.
-    private static func zone(_ a: Forme, _ b: Forme) -> (CGPoint) -> Bool {
+    static func zone(_ a: Forme, _ b: Forme) -> (CGPoint) -> Bool {
         let haut = a.points, bas = b.points
         func hauteur(_ x: CGFloat, _ ligne: [CGPoint]) -> CGFloat? {
             for (p, q) in zip(ligne, ligne.dropFirst()) where p.x <= x && x <= q.x && q.x > p.x {
@@ -225,7 +225,7 @@ enum Galerie {
     static let sapin: [Trace] = Trace.traits(.rectangle(460, 610, 80, 80)) + Trace.pleine(.trait((500, 340), (730, 610), (270, 610), (500, 340))) + Trace.pleine(.trait((500, 210), (690, 450), (310, 450), (500, 210)))
         + Trace.pleine(.trait((500, 90), (640, 300), (360, 300), (500, 90))) + Trace.traits(etoile(500, 75, 48), .rond(450, 250, 15, 15), .rond(540, 270, 15, 15), .rond(420, 410, 17, 17), .rond(510, 370, 17, 17), .rond(590, 415, 17, 17), .rond(370, 560, 18, 18), .rond(480, 520, 18, 18), .rond(610, 565, 18, 18))
 
-    private static func etoile(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Forme {
+    static func etoile(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Forme {
         .ligne((0...10).map { (i: Int) -> CGPoint in
             let a: CGFloat = CGFloat(i) * CGFloat.pi / 5 - CGFloat.pi / 2
             let l: CGFloat = i % 2 == 0 ? r : r * 0.42

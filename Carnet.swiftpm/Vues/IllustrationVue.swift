@@ -11,9 +11,12 @@ struct IllustrationVue: View {
             // Le tracé complet dure au plus six secondes environ.
             let ecart = min(0.45, 6 / Double(max(1, illustration.traces.count)))
             ZStack {
-                ForEach(illustration.traces.indices, id: \.self) { i in
-                    TraceVue(trace: illustration.traces[i], echelle: echelle,
-                             delai: animee ? Double(i) * ecart : nil)
+                if animee {
+                    ForEach(illustration.traces.indices, id: \.self) { i in
+                        TraceVue(trace: illustration.traces[i], echelle: echelle, delai: Double(i) * ecart)
+                    }
+                } else {
+                    image(echelle)
                 }
                 ForEach(illustration.etiquettes.indices, id: \.self) { i in
                     Text(illustration.etiquettes[i].texte)
@@ -31,42 +34,62 @@ struct IllustrationVue: View {
     }
 }
 
+extension IllustrationVue {
+    /// Dessin fixe en une seule passe : certains modèles ont plusieurs centaines de traits.
+    private func image(_ echelle: CGFloat) -> some View {
+        Canvas { contexte, taille in
+            let cadre = CGRect(origin: .zero, size: taille)
+            for trace in illustration.traces {
+                let chemin = TraceForme(forme: trace.forme).path(in: cadre)
+                if trace.encre.estSurface {
+                    contexte.fill(chemin, with: .color(trace.encre.couleur))
+                } else {
+                    let largeur: CGFloat = max(0.8, trace.encre.epaisseur * echelle)
+                    contexte.stroke(chemin, with: .color(trace.encre.couleur),
+                                    style: StrokeStyle(lineWidth: largeur, lineCap: .round, lineJoin: .round))
+                }
+            }
+        }
+    }
+}
+
 private struct TraceVue: View {
     let trace: Trace
     let echelle: CGFloat
-    /// Attente avant de se tracer, ou `nil` pour s'afficher tout de suite.
-    let delai: Double?
+    /// Attente avant de se tracer.
+    let delai: Double
 
     @State private var avancement: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduireAnimations
-
-    private var progression: CGFloat { delai == nil ? 1 : avancement }
 
     var body: some View {
         Group {
             if trace.encre.estSurface {
                 TraceForme(forme: trace.forme)
-                    .fill(couleur)
-                    .opacity(Double(progression))
+                    .fill(trace.encre.couleur)
+                    .opacity(Double(avancement))
             } else {
                 TraceForme(forme: trace.forme)
-                    .trim(from: 0, to: progression)
-                    .stroke(couleur, style: StrokeStyle(lineWidth: max(1, epaisseur * echelle),
+                    .trim(from: 0, to: avancement)
+                    .stroke(trace.encre.couleur, style: StrokeStyle(lineWidth: max(1, trace.encre.epaisseur * echelle),
                                                         lineCap: .round, lineJoin: .round))
             }
         }
         .onAppear {
-            guard let delai, !reduireAnimations else {
+            guard !reduireAnimations else {
                 avancement = 1
                 return
             }
             withAnimation(.easeInOut(duration: 0.7).delay(delai)) { avancement = 1 }
         }
     }
+}
 
-    private var couleur: Color {
-        switch trace.encre {
+extension Encre {
+    var couleur: Color {
+        switch self {
         case .trait, .contour, .hachure: return Couleurs.graphite
+        case .fantome: return Couleurs.graphite.opacity(0.18)
         case .construction: return Couleurs.graphite.opacity(0.3)
         case .accent: return Couleurs.terracotta
         case let .aplat(valeur): return Couleurs.graphite.opacity(Double(valeur))
@@ -75,10 +98,10 @@ private struct TraceVue: View {
         }
     }
 
-    private var epaisseur: CGFloat {
-        switch trace.encre {
+    var epaisseur: CGFloat {
+        switch self {
         case .contour: return 12
-        case .construction: return 4
+        case .construction, .fantome: return 4
         case .hachure: return 3
         default: return 6
         }

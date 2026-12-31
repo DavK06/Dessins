@@ -136,6 +136,8 @@ struct PageDessin: View {
     let aVerifier: String
     /// Propose aussi d'afficher le modèle sous la feuille, pour repasser dessus.
     let repassage: Bool
+    /// Modèle accompagné de ses lignes de construction, si elles existent.
+    let construction: Illustration?
     @Binding var remarque: String?
 
     @StateObject private var palette: Palette
@@ -143,14 +145,17 @@ struct PageDessin: View {
     @State private var comparaison: Illustration?
     @State private var idee = -1
     @State private var modeleDessous = false
+    @State private var constructionVisible = false
 
     init(fichier: URL, niveau: Niveau, modele: Illustration?, idees: [String],
-         aVerifier: String, repassage: Bool = false, remarque: Binding<String?>) {
+         aVerifier: String, repassage: Bool = false,
+         construction: Illustration? = nil, remarque: Binding<String?>) {
         self.niveau = niveau
         self.modele = modele
         self.idees = idees
         self.aVerifier = aVerifier
         self.repassage = repassage
+        self.construction = construction
         _remarque = remarque
         _palette = StateObject(wrappedValue: Palette(niveau: niveau))
         _feuille = StateObject(wrappedValue: ControleurFeuille(fichier: fichier))
@@ -169,7 +174,7 @@ struct PageDessin: View {
                     if let comparaison {
                         IllustrationVue(illustration: comparaison).opacity(0.4)
                     } else if modeleDessous, let modele {
-                        IllustrationVue(illustration: modele).opacity(0.25)
+                        IllustrationVue(illustration: constructionVisible ? (construction ?? modele) : modele).opacity(0.3)
                     }
                 }
             }
@@ -183,8 +188,12 @@ struct PageDessin: View {
     private var aide: some View {
         if let modele {
             VStack(spacing: 12) {
-                IllustrationVue(illustration: modele)
+                IllustrationVue(illustration: constructionVisible ? (construction ?? modele) : modele)
                     .background(Couleurs.papier, in: RoundedRectangle(cornerRadius: 6))
+                if construction != nil {
+                    Button(constructionVisible ? "Voir le modèle" : "Construction") { constructionVisible.toggle() }
+                        .buttonStyle(BoutonSecondaire())
+                }
                 if repassage {
                     Button(modeleDessous ? "Enlever le modèle" : "Repasser dessus") {
                         modeleDessous.toggle()

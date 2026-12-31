@@ -45,6 +45,8 @@ struct ChoixProfil: View {
                     Button(modifier ? "Terminé" : "Modifier les profils") { modifier.toggle() }
                         .buttonStyle(BoutonSecondaire())
                 }
+
+                SauvegardeVue(famille: famille)
             }
             .foregroundStyle(Couleurs.graphite)
             .frame(maxWidth: 820)

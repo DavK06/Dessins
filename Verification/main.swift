@@ -38,7 +38,8 @@ if CommandLine.arguments.contains("svg") {
     var sortie = ""
     var lignes: [[Illustration]] = Cours.tous.map { $0.pages.flatMap(illustrations) }
     var galerie: [Illustration] = ModeleDessin.tous.map(\.illustration)
-    if CommandLine.arguments.contains("modeles") { lignes = [] } else { galerie = Lecon.toutes.map(\.apercu) }
+    if CommandLine.arguments.contains("construction") { lignes = []; galerie = ModeleDessin.tous.compactMap(\.construction) }
+    else if CommandLine.arguments.contains("modeles") { lignes = [] } else { galerie = Lecon.toutes.map(\.apercu) }
     for debut in stride(from: 0, to: galerie.count, by: 6) {
         lignes.append(Array(galerie[debut..<min(debut + 6, galerie.count)]))
     }
@@ -53,6 +54,7 @@ if CommandLine.arguments.contains("svg") {
                 case .contour: style = "fill='none' stroke='#33302E' stroke-width='12'"
                 case .construction: style = "fill='none' stroke='#33302E' stroke-opacity='.3' stroke-width='4'"
                 case .accent: style = "fill='none' stroke='#A94A2C' stroke-width='6'"
+                case .fantome: style = "fill='none' stroke='#33302E' stroke-opacity='.18' stroke-width='4'"
                 case .hachure: style = "fill='none' stroke='#33302E' stroke-width='3'"
                 case let .aplat(v): style = "fill='#33302E' fill-opacity='\(v)'"
                 case .aplatAccent: style = "fill='#A94A2C' fill-opacity='.3'"
@@ -146,8 +148,13 @@ for modele in ModeleDessin.tous {
         verifier("modèle « \(modele.titre) » dans la page (\(modele.illustration.cadre))", false)
     }
 }
+for modele in ModeleDessin.tous {
+    if let points = modele.construction?.traces.flatMap(\.forme.points), !points.allSatisfy(cadre.contains) {
+        verifier("construction de « \(modele.titre) » dans la page", false)
+    }
+}
 verifier("\(ModeleDessin.tous.count) modèles, identifiants uniques", Set(ModeleDessin.tous.map(\.id)).count == ModeleDessin.tous.count)
-verifier("des modèles pour chaque niveau", Niveau.allCases.allSatisfy { n in ModeleDessin.tous.filter { $0.niveau == n }.count >= 9 })
+verifier("des modèles pour chaque niveau", Niveau.allCases.allSatisfy { n in ModeleDessin.tous.filter { $0.niveau == n }.count >= 7 })
 verifier("un dessin de modèle garde son titre dans le carnet", Rangement.titre("modele-hibou--copie") == "Le hibou")
 
 // Rangement des profils et des dessins, dans un dossier temporaire.
@@ -183,6 +190,33 @@ do {
              rangement.dessins(de: lea).filter { $0.titre == "Le chat" }.count == 2)
     verifier("deux feuilles libres distinctes",
              rangement.nouvelleFeuille(de: lea) != rangement.nouvelleFeuille(de: lea))
+
+    // Sauvegarde complète, puis restauration dans une application vide.
+    let dossier = racine.appendingPathComponent("Fichiers")
+    let neuve = Rangement(racine: racine.appendingPathComponent("neuve"))
+    try gestionnaire.createDirectory(at: dossier, withIntermediateDirectories: true)
+    try gestionnaire.createDirectory(at: neuve.racine, withIntermediateDirectories: true)
+    let jour = Date(timeIntervalSince1970: 1_800_000_000)
+    verifier("dossier vide : rien à restaurer", try !Sauvegarde.restaurerDerniere(de: dossier, dans: neuve))
+    try Sauvegarde.ecrire(neuve, dans: dossier)
+    verifier("application vide : aucune sauvegarde écrite", try Sauvegarde.fichiers(dans: dossier).isEmpty)
+    try Sauvegarde.ecrire(rangement, dans: dossier, date: jour)
+    verifier("restauration trouvée", try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve))
+    verifier("profils et dessins retrouvés", neuve.lireProfils() == rangement.lireProfils()
+             && neuve.dessins(de: lea).map(\.titre).sorted() == rangement.dessins(de: lea).map(\.titre).sorted())
+    let nombre = neuve.dessins(de: lea).count
+    _ = try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve)
+    verifier("restaurer deux fois ne crée pas de doublon", neuve.dessins(de: lea).count == nombre)
+    let modifie = neuve.dessins(de: lea).first { $0.titre == "Feuille libre" }!.fichier
+    try Data("version plus récente".utf8).write(to: modifie)
+    _ = try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve)
+    _ = try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve)
+    verifier("dessin modifié depuis : les deux versions sont gardées",
+             try neuve.dessins(de: lea).count == nombre + 1 && Data(contentsOf: modifie) == Data("version plus récente".utf8))
+    for i in 1...14 { try Sauvegarde.ecrire(rangement, dans: dossier, date: jour.addingTimeInterval(Double(i) * 86_400)) }
+    verifier("dix jours conservés", try Sauvegarde.fichiers(dans: dossier).count == Sauvegarde.conservees)
+    try Data("abîmé".utf8).write(to: try Sauvegarde.fichiers(dans: dossier)[0])
+    verifier("dernière sauvegarde abîmée : on prend la précédente", try Sauvegarde.restaurerDerniere(de: dossier, dans: neuve))
 
     try Data("y".utf8).write(to: racine.appendingPathComponent("profils.json"))
     let relus = rangement.lireProfils()

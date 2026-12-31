@@ -18,15 +18,18 @@ struct ModeleDessin: Identifiable {
     let titre: String
     let theme: Theme
     let niveau: Niveau
-    let illustration: Illustration
+    /// Dessin calculé seulement quand on l'affiche.
+    private let fabrique: () -> [Trace]
 
-    init(_ id: String, _ titre: String, _ theme: Theme, _ niveau: Niveau, _ traces: [Trace]) {
+    init(_ id: String, _ titre: String, _ theme: Theme, _ niveau: Niveau, _ traces: @autoclosure @escaping () -> [Trace]) {
         self.id = id
         self.titre = titre
         self.theme = theme
         self.niveau = niveau
-        illustration = Illustration(titre, traces)
+        fabrique = traces
     }
+
+    var illustration: Illustration { Illustration(titre, fabrique()) }
 
     var nomFichier: String { "modele-" + id }
 
@@ -42,34 +45,47 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("coccinelle", "La coccinelle", .animaux, .petits, Galerie.coccinelle),
         ModeleDessin("poisson", "Le poisson", .animaux, .petits, guide(.poisson)),
         ModeleDessin("chenille", "La chenille", .animaux, .petits, Dessins.chenille),
-        ModeleDessin("hibou", "Le hibou", .animaux, .enfants, Galerie.hibou),
-        ModeleDessin("tortue", "La tortue", .animaux, .enfants, Galerie.tortue),
-        ModeleDessin("lapin", "Le lapin", .animaux, .enfants, Galerie.lapin),
-        ModeleDessin("pingouin", "Le pingouin", .animaux, .enfants, Galerie.pingouin),
-        ModeleDessin("baleine", "La baleine", .animaux, .enfants, Galerie.baleine),
-        ModeleDessin("canard", "Le canard", .animaux, .enfants, Galerie.canard),
-        ModeleDessin("chat", "Le chat", .animaux, .enfants, guide(.chat)),
-        ModeleDessin("papillon", "Le papillon", .animaux, .enfants, guide(.papillon)),
-        ModeleDessin("oiseau", "L'oiseau", .animaux, .enfants, Dessins.oiseau),
+        ModeleDessin("hibou", "Le hibou", .animaux, .petits, Galerie.hibou),
+        ModeleDessin("tortue", "La tortue", .animaux, .petits, Galerie.tortue),
+        ModeleDessin("lapin", "Le lapin", .animaux, .petits, Galerie.lapin),
+        ModeleDessin("pingouin", "Le pingouin", .animaux, .petits, Galerie.pingouin),
+        ModeleDessin("baleine", "La baleine", .animaux, .petits, Galerie.baleine),
+        ModeleDessin("canard", "Le canard", .animaux, .petits, Galerie.canard),
+        ModeleDessin("chat", "Le chat", .animaux, .petits, guide(.chat)),
+        ModeleDessin("papillon", "Le papillon", .animaux, .petits, guide(.papillon)),
+        ModeleDessin("oiseau", "L'oiseau", .animaux, .petits, Dessins.oiseau),
         ModeleDessin("herisson", "Le hérisson", .animaux, .enfants, Dessins.herisson),
-        ModeleDessin("elephant", "L'éléphant", .animaux, .grands, Galerie.elephant),
-        ModeleDessin("requin", "Le requin", .animaux, .grands, Galerie.requin),
-        ModeleDessin("chien", "Le chien", .animaux, .grands, Dessins.chien())
+        ModeleDessin("elephant", "L'éléphant", .animaux, .enfants, Galerie.elephant),
+        ModeleDessin("requin", "Le requin", .animaux, .enfants, Galerie.requin),
+        ModeleDessin("chien", "Le chien", .animaux, .enfants, Dessins.chien()),
+        ModeleDessin("poisson-tropical", "Le poisson tropical", .animaux, .enfants, Galerie.poissonTropical),
+        ModeleDessin("pieuvre", "La pieuvre", .animaux, .enfants, Galerie.pieuvre),
+        ModeleDessin("paon", "Le paon", .animaux, .enfants, Galerie.paon),
+        ModeleDessin("tyrannosaure", "Le tyrannosaure", .animaux, .enfants, Galerie.tyrannosaure),
+        ModeleDessin("cheval", "Le cheval", .animaux, .grands, Galerie.cheval),
+        ModeleDessin("loup", "Le loup", .animaux, .grands, Galerie.loup),
+        ModeleDessin("lion", "Le lion", .animaux, .adultes, Galerie.lion),
+        ModeleDessin("nautile", "Le nautile", .animaux, .adultes, Galerie.nautile)
     ]
 
     private static let personnages: [ModeleDessin] = [
         ModeleDessin("fantome", "Le fantôme", .personnages, .petits, Galerie.fantome),
         ModeleDessin("bonhomme", "Le bonhomme", .personnages, .petits, Dessins.bonhomme()),
         ModeleDessin("neige", "Le bonhomme de neige", .personnages, .petits, Galerie.bonhommeDeNeige),
-        ModeleDessin("robot", "Le robot", .personnages, .enfants, Galerie.robot),
-        ModeleDessin("pirate", "Le pirate", .personnages, .enfants, Galerie.pirate),
-        ModeleDessin("monstre", "Le monstre gentil", .personnages, .enfants, Galerie.monstre),
-        ModeleDessin("manga", "Le visage manga", .personnages, .grands, Galerie.manga),
-        ModeleDessin("coureur", "Le coureur", .personnages, .grands, Dessins.coureur(mouvement: true)),
-        ModeleDessin("visage", "Le visage de face", .personnages, .grands, Dessins.visage()),
-        ModeleDessin("oeil", "L'œil", .personnages, .adultes, Galerie.oeil),
-        ModeleDessin("bouche", "La bouche", .personnages, .adultes, Galerie.bouche),
-        ModeleDessin("profil", "Le profil", .personnages, .adultes, Galerie.profil)
+        ModeleDessin("robot", "Le robot", .personnages, .petits, Galerie.robot),
+        ModeleDessin("pirate", "Le pirate", .personnages, .petits, Galerie.pirate),
+        ModeleDessin("monstre", "Le monstre gentil", .personnages, .petits, Galerie.monstre),
+        ModeleDessin("manga", "Le visage manga", .personnages, .enfants, Galerie.manga),
+        ModeleDessin("coureur", "Le coureur", .personnages, .enfants, Dessins.coureur(mouvement: true)),
+        ModeleDessin("visage", "Le visage de face", .personnages, .enfants, Dessins.visage()),
+        ModeleDessin("oeil", "L'œil", .personnages, .grands, Galerie.oeil),
+        ModeleDessin("bouche", "La bouche", .personnages, .grands, Galerie.bouche),
+        ModeleDessin("profil", "Le profil", .personnages, .grands, Galerie.profil),
+        ModeleDessin("licorne", "La licorne", .personnages, .enfants, Galerie.licorne),
+        ModeleDessin("astronaute", "L'astronaute", .personnages, .grands, Galerie.astronaute),
+        ModeleDessin("dragon", "Le dragon", .personnages, .grands, Galerie.dragon),
+        ModeleDessin("main", "La main", .personnages, .adultes, Galerie.main),
+        ModeleDessin("crane", "Le crâne", .personnages, .adultes, Galerie.crane)
     ]
 
     private static let nature: [ModeleDessin] = [
@@ -78,13 +94,15 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("champignon", "Le champignon", .nature, .petits, Galerie.champignon),
         ModeleDessin("fleur", "La fleur", .nature, .petits, guide(.fleur)),
         ModeleDessin("sapin", "Le sapin", .nature, .petits, Galerie.sapin),
-        ModeleDessin("cactus", "Le cactus", .nature, .enfants, Galerie.cactus),
-        ModeleDessin("tulipe", "La tulipe", .nature, .enfants, Galerie.tulipe),
-        ModeleDessin("volcan", "Le volcan", .nature, .enfants, Galerie.volcan),
-        ModeleDessin("ile", "L'île au palmier", .nature, .grands, Galerie.ile),
-        ModeleDessin("feuille", "La feuille", .nature, .grands, Galerie.feuille),
-        ModeleDessin("montagne", "La montagne et le lac", .nature, .adultes, guide(.montagne)),
-        ModeleDessin("paysage", "L'arbre et la montagne", .nature, .adultes, Dessins.paysageCompose)
+        ModeleDessin("cactus", "Le cactus", .nature, .petits, Galerie.cactus),
+        ModeleDessin("tulipe", "La tulipe", .nature, .petits, Galerie.tulipe),
+        ModeleDessin("volcan", "Le volcan", .nature, .petits, Galerie.volcan),
+        ModeleDessin("ile", "L'île au palmier", .nature, .enfants, Galerie.ile),
+        ModeleDessin("feuille", "La feuille", .nature, .enfants, Galerie.feuille),
+        ModeleDessin("montagne", "La montagne et le lac", .nature, .enfants, guide(.montagne)),
+        ModeleDessin("paysage", "L'arbre et la montagne", .nature, .enfants, Dessins.paysageCompose),
+        ModeleDessin("rose", "La rose", .nature, .grands, Galerie.rose),
+        ModeleDessin("tournesol", "Le tournesol", .nature, .adultes, Galerie.tournesol)
     ]
 
     private static let objets: [ModeleDessin] = [
@@ -92,16 +110,20 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("bateau", "Le bateau", .objets, .petits, Galerie.bateau),
         ModeleDessin("voiture", "La voiture", .objets, .petits, Galerie.voiture),
         ModeleDessin("maison", "La maison", .objets, .petits, Dessins.maison),
-        ModeleDessin("fusee", "La fusée", .objets, .enfants, Galerie.fusee),
-        ModeleDessin("gateau", "Le gâteau", .objets, .enfants, Galerie.gateau),
-        ModeleDessin("chateau", "Le château", .objets, .enfants, Galerie.chateau),
-        ModeleDessin("train", "Le train", .objets, .enfants, Galerie.train),
-        ModeleDessin("phare", "Le phare", .objets, .grands, Galerie.phare),
-        ModeleDessin("velo", "Le vélo", .objets, .grands, Galerie.velo),
-        ModeleDessin("boule", "La boule ombrée", .objets, .grands, Dessins.boule(lumiereAGauche: true, hachuree: true)),
-        ModeleDessin("tasse", "La tasse", .objets, .adultes, guide(.tasse)),
-        ModeleDessin("livre", "Le livre ouvert", .objets, .adultes, Galerie.livre),
-        ModeleDessin("nature-morte", "Vase et fruits", .objets, .adultes, Galerie.natureMorte),
-        ModeleDessin("rue", "La rue en perspective", .objets, .adultes, Galerie.rue)
+        ModeleDessin("fusee", "La fusée", .objets, .petits, Galerie.fusee),
+        ModeleDessin("gateau", "Le gâteau", .objets, .petits, Galerie.gateau),
+        ModeleDessin("chateau", "Le château", .objets, .petits, Galerie.chateau),
+        ModeleDessin("train", "Le train", .objets, .petits, Galerie.train),
+        ModeleDessin("phare", "Le phare", .objets, .enfants, Galerie.phare),
+        ModeleDessin("velo", "Le vélo", .objets, .enfants, Galerie.velo),
+        ModeleDessin("boule", "La boule ombrée", .objets, .enfants, Dessins.boule(lumiereAGauche: true, hachuree: true)),
+        ModeleDessin("tasse", "La tasse", .objets, .enfants, guide(.tasse)),
+        ModeleDessin("livre", "Le livre ouvert", .objets, .enfants, Galerie.livre),
+        ModeleDessin("nature-morte", "Vase et fruits", .objets, .grands, Galerie.natureMorte),
+        ModeleDessin("rue", "La rue en perspective", .objets, .grands, Galerie.rue),
+        ModeleDessin("galion", "Le galion", .objets, .enfants, Galerie.galion),
+        ModeleDessin("immeubles", "Les immeubles", .objets, .grands, Galerie.immeubles),
+        ModeleDessin("verre", "Le verre à pied", .objets, .adultes, Galerie.verre),
+        ModeleDessin("rosace", "La rosace", .objets, .adultes, Galerie.rosace)
     ]
 }

@@ -3,15 +3,22 @@ import SwiftUI
 struct Racine: View {
     @StateObject private var famille = Famille()
     @State private var actif: String?
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
             if let profil = famille.profils.first(where: { $0.id == actif }) {
-                Accueil(profil: profil, famille: famille) { actif = nil }
+                Accueil(profil: profil, famille: famille) {
+                    famille.sauvegarder()
+                    actif = nil
+                }
                     .id(profil.id)
             } else {
                 ChoixProfil(famille: famille) { actif = $0.id }
             }
+        }
+        .onChange(of: phase) { _, nouvelle in
+            if nouvelle != .active { famille.sauvegarder() }
         }
         .alert("Un problème est survenu", isPresented: erreurVisible) {
             Button("OK", role: .cancel) {}
@@ -58,7 +65,8 @@ struct Accueil: View {
     var body: some View {
         switch ecran {
         case .accueil:
-            menu
+            // Chaque retour à l'accueil suit un dessin ou un cours : bon moment pour sauvegarder.
+            menu.onAppear { famille.sauvegarder() }
         case .carnet:
             CarnetVue(profil: profil, rangement: rangement,
                       ouvrir: { ecran = .reprise($0) }, quitter: { ecran = .accueil })
