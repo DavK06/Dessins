@@ -1,7 +1,7 @@
 # Carnet
 
 Application iPad pour apprendre à dessiner en famille avec l'Apple Pencil.
-Version 0.7.1 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
+Version 0.8 : un profil et un carnet par personne, 16 cours de dessin (4 par niveau),
 8 dessins guidés (2 par niveau), une bibliothèque de 89 modèles, des feuilles libres et des outils adaptés à l'âge.
 
 Un cours enchaîne une ou plusieurs notions animées, une question pour l'œil, un dessin d'après
@@ -45,10 +45,17 @@ puis lancer la vérification ci-dessus.
 Un dessin guidé est une `Lecon` dans `Modele/LeconsGuidees.swift`, à ajouter à `Lecon.toutes`.
 
 Un modèle s'ajoute dans `Modele/Modeles.swift`, avec son dessin dans `Modele/Galerie.swift`.
-Les modèles détaillés sont dans les autres fichiers `Modele/Galerie….swift`, leurs conseils et tracés de construction dans `Modele/Conseils.swift`.
+Les modèles détaillés sont dans `Modele/GalerieAvancee.swift`, leurs conseils et tracés de construction dans `Modele/Conseils.swift`.
 Garder des expressions courtes : Swift abandonne la compilation si une expression est trop longue à analyser.
 
 ## Sauvegarde
 
 Sur l'écran des profils, choisir un dossier dans Fichiers. Une copie par jour y est écrite (dix jours conservés).
 Après l'installation d'une nouvelle version, choisir le même dossier : profils et dessins reviennent, sans écraser ceux déjà présents.
+
+## Modèles techniques
+
+Les modèles les plus complexes sont calculés dans `Atelier/`, hors de l'application, puis enregistrés comme listes de points (`Modele/Points-….swift`).
+Après une modification dans `Atelier/` :
+
+    swiftc -swift-version 5 Carnet.swiftpm/Modele/*.swift Atelier/*.swift -o /tmp/generer && /tmp/generer Carnet.swiftpm/Modele

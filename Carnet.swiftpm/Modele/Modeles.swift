@@ -66,8 +66,8 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("loup", "Le loup", .animaux, .grands, Galerie.loup),
         ModeleDessin("lion", "Le lion", .animaux, .adultes, Galerie.lion),
         ModeleDessin("nautile", "Le nautile", .animaux, .adultes, Galerie.nautile),
-        ModeleDessin("monarque", "Le papillon monarque", .animaux, .grands, Galerie.monarque),
-        ModeleDessin("grand-duc", "Le hibou grand-duc", .animaux, .adultes, Galerie.grandDuc)
+        ModeleDessin("monarque", "Le papillon monarque", .animaux, .grands, Croquis.monarque),
+        ModeleDessin("grand-duc", "Le hibou grand-duc", .animaux, .adultes, Croquis.grandDuc)
     ]
 
     private static let personnages: [ModeleDessin] = [
@@ -88,8 +88,8 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("dragon", "Le dragon", .personnages, .grands, Galerie.dragon),
         ModeleDessin("main", "La main", .personnages, .adultes, Galerie.main),
         ModeleDessin("crane", "Le crâne", .personnages, .adultes, Galerie.crane),
-        ModeleDessin("mannequin", "Le mannequin articulé", .personnages, .grands, Galerie.mannequin),
-        ModeleDessin("portrait-ombre", "Le portrait ombré", .personnages, .adultes, Galerie.portraitOmbre)
+        ModeleDessin("mannequin", "Le mannequin articulé", .personnages, .grands, Croquis.mannequin),
+        ModeleDessin("portrait-ombre", "Le portrait ombré", .personnages, .adultes, Croquis.portraitOmbre)
     ]
 
     private static let nature: [ModeleDessin] = [
@@ -107,9 +107,9 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("paysage", "L'arbre et la montagne", .nature, .enfants, Dessins.paysageCompose),
         ModeleDessin("rose", "La rose", .nature, .grands, Galerie.rose),
         ModeleDessin("tournesol", "Le tournesol", .nature, .adultes, Galerie.tournesol),
-        ModeleDessin("plume", "La plume", .nature, .adultes, Galerie.plume),
-        ModeleDessin("pomme-de-pin", "La pomme de pin", .nature, .adultes, Galerie.pommeDePin),
-        ModeleDessin("arbre", "L'arbre en hiver", .nature, .adultes, Galerie.arbre)
+        ModeleDessin("plume", "La plume", .nature, .adultes, Croquis.plume),
+        ModeleDessin("pomme-de-pin", "La pomme de pin", .nature, .adultes, Croquis.pommeDePin),
+        ModeleDessin("arbre", "L'arbre en hiver", .nature, .adultes, Croquis.arbre)
     ]
 
     private static let objets: [ModeleDessin] = [
@@ -132,11 +132,11 @@ struct ModeleDessin: Identifiable {
         ModeleDessin("immeubles", "Les immeubles", .objets, .grands, Galerie.immeubles),
         ModeleDessin("verre", "Le verre à pied", .objets, .adultes, Galerie.verre),
         ModeleDessin("rosace", "La rosace", .objets, .adultes, Galerie.rosace),
-        ModeleDessin("montgolfiere", "La montgolfière", .objets, .grands, Galerie.montgolfiere),
-        ModeleDessin("moulin", "Le moulin à vent", .objets, .grands, Galerie.moulin),
-        ModeleDessin("solides", "Les quatre solides", .objets, .grands, Galerie.solides),
-        ModeleDessin("violon", "Le violon", .objets, .adultes, Galerie.violon),
-        ModeleDessin("nef", "La nef gothique", .objets, .adultes, Galerie.nef),
-        ModeleDessin("horlogerie", "Les rouages", .objets, .adultes, Galerie.horlogerie)
+        ModeleDessin("montgolfiere", "La montgolfière", .objets, .grands, Croquis.montgolfiere),
+        ModeleDessin("moulin", "Le moulin à vent", .objets, .grands, Croquis.moulin),
+        ModeleDessin("solides", "Les quatre solides", .objets, .grands, Croquis.solides),
+        ModeleDessin("violon", "Le violon", .objets, .adultes, Croquis.violon),
+        ModeleDessin("nef", "La nef gothique", .objets, .adultes, Croquis.nef),
+        ModeleDessin("horlogerie", "Les rouages", .objets, .adultes, Croquis.horlogerie)
     ]
 }

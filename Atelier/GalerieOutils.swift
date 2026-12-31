@@ -25,4 +25,14 @@ extension Galerie {
         let gauche: [CGPoint] = droite.reversed().map { CGPoint(x: 1000 - $0.x, y: $0.y) }
         return .ligne(droite + gauche + [droite[0]])
     }
+
+    static func interieur(_ forme: Forme, _ q: CGPoint) -> Bool {
+        let p = forme.points
+        var dedans = false
+        for (a, b) in zip(p, Array(p.dropFirst()) + [p[0]]) where (a.y <= q.y) != (b.y <= q.y) {
+            let x: CGFloat = a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x)
+            if x > q.x { dedans.toggle() }
+        }
+        return dedans
+    }
 }

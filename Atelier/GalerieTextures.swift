@@ -29,7 +29,7 @@ extension Galerie {
             let y: CGFloat = 300 + CGFloat(rang) * 38
             for i in -4...4 {
                 let x: CGFloat = 500 + CGFloat(i) * 42 + (rang % 2 == 0 ? 0 : 21)
-                if contient(corps, CGPoint(x: x - 22, y: y + 50)) && contient(corps, CGPoint(x: x + 22, y: y + 50)) { t += plume(x, y, 23, 62, 0) }
+                if interieur(corps, CGPoint(x: x - 22, y: y + 50)) && interieur(corps, CGPoint(x: x + 22, y: y + 50)) { t += plume(x, y, 23, 62, 0) }
             }
         }
         var aile: [Trace] = []
